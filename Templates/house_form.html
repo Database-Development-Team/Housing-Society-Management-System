@@ -1,0 +1,164 @@
+
+{% extends "base.html" %}
+
+{% block title %}Register House{% endblock %}
+
+{% block content %}
+
+<div class="container py-5" style="max-width: 800px;">
+
+    <h2>Register New House</h2>
+    <p class="text-muted">
+        Enter property details and select a registered owner.
+    </p>
+
+    {% if error %}
+    <div class="alert alert-danger" role="alert">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    {% if not owners %}
+    <div class="alert alert-warning">
+        No owners are registered.
+        Register an owner before adding a house.
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-body p-4">
+
+            <form method="POST"
+                  action="{{ url_for('register_house') }}">
+
+                <input type="hidden"
+                       name="_csrf_token"
+                       value="{{ csrf_token }}">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label">House Number *</label>
+                        <input type="text"
+                               name="house_no" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only"
+                               class="form-control"
+                               maxlength="20"
+                               value="{{ values.house_no }}"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Street Number *</label>
+                        <input type="text"
+                               name="street_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only"
+                               class="form-control"
+                               maxlength="20"
+                               value="{{ values.street_number }}"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Block Name *</label>
+                        <input type="text"
+                               name="block_name"
+                               class="form-control"
+                               maxlength="50"
+                               value="{{ values.block_name }}"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Size in Marla *</label>
+                        <input type="number"
+                               name="size_in_marla"
+                               class="form-control"
+                               min="0.01"
+                               max="9999.99"
+                               step="0.01"
+                               value="{{ values.size_in_marla }}"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Construction Status *
+                        </label>
+
+                        <select name="construction_status"
+                                class="form-select"
+                                required>
+
+                            {% for status in [
+                                "HOUSE",
+                                "UNDER_CONSTRUCTION",
+                                "PLOT"
+                            ] %}
+                            <option value="{{ status }}"
+                                {% if values.construction_status == status %}
+                                selected
+                                {% endif %}>
+                                {{ status | replace('_', ' ') }}
+                            </option>
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Registered Owner *
+                        </label>
+
+                        <select name="owner_id"
+                                class="form-select"
+                                required>
+
+                            <option value="">
+                                Select Owner
+                            </option>
+
+                            {% for owner in owners %}
+                            <option value="{{ owner.owner_id }}"
+                                {% if values.owner_id == owner.owner_id|string %}
+                                selected
+                                {% endif %}>
+                                {{ owner.first_name }}
+                                {{ owner.last_name }}
+                                (ID: {{ owner.owner_id }})
+                            </option>
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="alert alert-info mb-0">
+                            New houses are initially registered as VACANT.
+                            Occupancy will be managed through resident
+                            and lease records.
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit"
+                            class="btn btn-primary"
+                            {% if not owners %}disabled{% endif %}>
+                        Save House
+                    </button>
+
+                    <a href="{{ url_for('houses_page') }}"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

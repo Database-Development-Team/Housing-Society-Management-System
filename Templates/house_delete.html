@@ -1,0 +1,115 @@
+
+{% extends "base.html" %}
+
+{% block title %}Delete House{% endblock %}
+
+{% block content %}
+
+<div class="container py-5" style="max-width: 800px;">
+
+    <h2>Delete House #{{ house_id }}</h2>
+
+    <p class="text-muted">
+        Review property details before deletion.
+    </p>
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-body p-4">
+
+            <h5>
+                House {{ house.house_no }}
+            </h5>
+
+            <p>
+                Street: {{ house.street_number }}
+            </p>
+
+            <p>
+                Block: {{ house.block_name }}
+            </p>
+
+            <p>
+                Registered Owner: {{ house.owner_name }}
+            </p>
+
+            <hr>
+
+            <h5>Related Database Records</h5>
+
+            <table class="table table-bordered mt-3">
+                <thead class="table-light">
+                    <tr>
+                        <th>Related Table</th>
+                        <th>Records</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for label, count in dependencies.items() %}
+                    <tr>
+                        <td>{{ label }}</td>
+                        <td>{{ count }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% if has_dependencies %}
+
+            <div class="alert alert-warning">
+                <strong>Deletion Not Allowed</strong>
+
+                <p class="mb-0 mt-2">
+                    This house has related database records.
+                    Deleting it could compromise existing
+                    resident, lease or transaction history.
+                </p>
+            </div>
+
+            <a href="{{ url_for('houses_page') }}"
+               class="btn btn-secondary">
+                Back to Houses
+            </a>
+
+            {% else %}
+
+            <div class="alert alert-danger">
+                <strong>Confirm Deletion</strong>
+
+                <p class="mb-0 mt-2">
+                    Are you sure you want to permanently
+                    delete this house? This action cannot
+                    be undone through the application.
+                </p>
+            </div>
+
+            <form method="POST"
+                  action="{{ url_for(
+                      'delete_house',
+                      house_id=house_id
+                  ) }}">
+
+                <input
+                    type="hidden"
+                    name="_csrf_token"
+                    value="{{ csrf_token }}">
+
+                <button type="submit"
+                        class="btn btn-danger">
+                    Yes, Delete House
+                </button>
+
+                <a href="{{ url_for('houses_page') }}"
+                   class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+
+            </form>
+
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}
