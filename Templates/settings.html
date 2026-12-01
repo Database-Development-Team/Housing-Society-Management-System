@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+    <h2>Society Settings</h2>
+    <p class="text-muted">Admin only. This rate applies to the whole society.</p>
+    {% if error %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endif %}
+    <div class="card shadow-sm" style="max-width: 560px;">
+        <div class="card-body">
+            <h5>Maintenance fee per marla</h5>
+            <p class="text-muted mb-3">Every new bill is calculated as house size in marla &times; this rate, due on the 15th of the billing month. Changing the rate does <strong>not</strong> change bills that already exist.</p>
+            <form method="POST" action="{{ url_for('settings_page') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <div class="mb-3">
+                    <label class="form-label" for="fee_per_marla">Fee per marla (PKR)</label>
+                    <div class="input-group">
+                        <input type="number" id="fee_per_marla" name="fee_per_marla" class="form-control" value="{{ fee_per_marla }}" min="0.01" max="100000" step="0.01" required>
+                        <span class="input-group-text">PKR / marla / month</span>
+                    </div>
+                    <div class="form-text">Current rate: <strong>{{ fee_per_marla }} PKR</strong> per marla per month.</div>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Fee</button>
+                <a href="{{ url_for('bills_page') }}" class="btn btn-outline-secondary">Back to Bills</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
