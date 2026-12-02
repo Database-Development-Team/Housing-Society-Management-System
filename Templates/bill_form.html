@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Create Maintenance Bill{% endblock %}
+
+{% block content %}
+
+<div class="container py-5" style="max-width: 850px;">
+    <h2>Create Maintenance Bill</h2>
+    <p class="text-muted">One bill per house per billing month. Leave payment fields blank for an unpaid bill.</p>
+    {% if error %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endif %}
+    {% if not houses or not employees %}
+    <div class="alert alert-warning">At least one registered house and one registered employee are required before creating a bill.</div>
+    {% endif %}
+    <div class="card shadow-sm mt-4">
+        <div class="card-body p-4">
+            <form method="POST" action="{{ url_for('register_bill') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">House *</label>
+                        <select name="house_id" class="form-select" required>
+                            <option value="">-- Select House --</option>
+                            {% for house in houses %}
+                            <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Issued By (Employee) *</label>
+                        <select name="employee_id" class="form-select" required>
+                            <option value="">-- Select Employee --</option>
+                            {% for employee in employees %}
+                            <option value="{{ employee.id }}" {% if values.employee_id == employee.id|string %}selected{% endif %}>{{ employee.name }} ({{ employee.role }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Billing Month *</label>
+                        <input type="month" name="billing_month" class="form-control" value="{{ values.billing_month }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Total Amount (PKR) — auto-calculated</label>
+                        <input type="text" name="total_amount" class="form-control" value="{{ values.total_amount }}" readonly>
+                        <div class="form-text">Auto-calculated: house size &times; {{ fee_per_marla }} PKR per marla. Amount is set when you save.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Due Date — automatic</label>
+                        <input type="date" name="due_date" class="form-control" value="{{ values.due_date }}" readonly>
+                        <div class="form-text">Due on the 15th of the billing month.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Payment Status *</label>
+                        <select name="payment_status" class="form-select" required>
+                            <option value="UNPAID" {% if values.payment_status == "UNPAID" %}selected{% endif %}>UNPAID</option>
+                            <option value="PAID" {% if values.payment_status == "PAID" %}selected{% endif %}>PAID</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Payment Date (required if PAID)</label>
+                        <input type="date" name="payment_date" class="form-control" value="{{ values.payment_date }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Payment Method (required if PAID)</label>
+                        <select name="payment_method" class="form-select">
+                            <option value="">-- Select Method --</option>
+                            {% for method in ["CASH", "BANK_TRANSFER", "CARD", "ONLINE"] %}
+                            <option value="{{ method }}" {% if values.payment_method == method %}selected{% endif %}>{{ method }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary" {% if not houses or not employees %}disabled{% endif %}>Save Bill</button>
+                    <a href="{{ url_for('bills_page') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
