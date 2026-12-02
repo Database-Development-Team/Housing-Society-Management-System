@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Booking{% endblock %}
+
+{% block content %}
+
+<div class="container py-5" style="max-width: 850px;">
+    <h2>Edit Booking #{{ booking_id }}</h2>
+    <p class="text-muted">The fee is recalculated automatically: facility booking fee per hour x hours booked, rounded up to the next whole hour (minimum 1 hour).</p>
+    <div class="alert alert-info">Checks run in order: 1) no overlapping booking for the facility, 2) facility is active and not on maintenance, 3) booking time is within the facility's operational hours.</div>
+    {% if error %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endif %}
+    {% if fee_info %}
+    <div class="alert alert-info">Calculated fee: {{ fee_info[0] }} PKR for {{ fee_info[1] }} hour(s).</div>
+    {% endif %}
+    <div class="card shadow-sm mt-4">
+        <div class="card-body p-4">
+            <form method="POST">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Facility *</label>
+                        <select name="facility_id" class="form-select" required>
+                            <option value="">-- Select Facility --</option>
+                            {% for facility in facilities %}
+                            <option value="{{ facility.facility_id }}" {% if values.facility_id == facility.facility_id|string %}selected{% endif %}>
+                                {{ facility.facility_name }} - {{ facility.booking_fee }} PKR/hour ({{ facility.status }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">House *</label>
+                        <select name="house_id" class="form-select" required>
+                            <option value="">-- Select House --</option>
+                            {% for house in houses %}
+                            <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Event Start *</label>
+                        <input type="datetime-local" name="event_start" class="form-control" value="{{ values.event_start }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Event End *</label>
+                        <input type="datetime-local" name="event_end" class="form-control" value="{{ values.event_end }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Payment Status *</label>
+                        <select name="payment_status" class="form-select" required>
+                            <option value="UNPAID" {% if values.payment_status == "UNPAID" %}selected{% endif %}>UNPAID</option>
+                            <option value="PAID" {% if values.payment_status == "PAID" %}selected{% endif %}>PAID</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Booking Status *</label>
+                        <select name="booking_status" class="form-select" required>
+                            {% for s in ["PENDING", "APPROVED", "CANCELLED", "COMPLETED"] %}
+                            <option value="{{ s }}" {% if values.booking_status == s %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary">Update Booking</button>
+                    <a href="{{ url_for('bookings_page') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
