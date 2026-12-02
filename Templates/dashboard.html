@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="hero mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+        <div class="flex-grow-1">
+            <h2 class="mb-1">Welcome to your society, at a glance</h2>
+            <p>Houses, residents, visitors, bills, complaints and bookings &mdash; all in one place.</p>
+        </div>
+        <div class="hero-cta d-flex flex-wrap gap-2">
+            {% if can_access("visitors", "full") %}<a href="{{ url_for('register_visitor') }}" class="btn btn-light btn-sm"><i class="bi bi-person-check"></i> Add Visitor</a>{% endif %}
+            {% if can_access("bills", "full") %}<a href="{{ url_for('register_bill') }}" class="btn btn-light btn-sm"><i class="bi bi-receipt"></i> New Bill</a>{% endif %}
+            {% if can_access("complaints", "full") %}<a href="{{ url_for('register_complaint') }}" class="btn btn-light btn-sm"><i class="bi bi-chat-left-text"></i> New Complaint</a>{% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    {% for label, key, icon, colour, endpoint, module in [
+        ("Owners", "owner", "bi-person-badge", "stat-navy", "owners_page", "owners"),
+        ("Houses", "house", "bi-house-door", "stat-emerald", "houses_page", "houses"),
+        ("Residents", "resident", "bi-people", "stat-sky", "residents_page", "residents"),
+        ("Tenants", "tenant", "bi-person-vcard", "stat-violet", "tenants_page", "tenants"),
+        ("Leases", "lease", "bi-file-earmark-text", "stat-amber", "leases_page", "leases"),
+        ("Vehicles", "vehicle", "bi-car-front", "stat-rose", "vehicles_page", "vehicles"),
+        ("Visitors", "visitor", "bi-person-check", "stat-emerald", "visitors_page", "visitors"),
+        ("Employees", "employee", "bi-briefcase", "stat-navy", "employees_page", "employees"),
+        ("Facilities", "facility", "bi-building", "stat-sky", "facilities_page", "facilities"),
+        ("Maintenance Bills", "maintenance_bill", "bi-receipt", "stat-amber", "bills_page", "bills"),
+        ("Complaints", "complaint", "bi-chat-left-text", "stat-rose", "complaints_page", "complaints"),
+        ("Bookings", "booking", "bi-calendar-check", "stat-violet", "bookings_page", "bookings"),
+        ("Expenses", "expense", "bi-cash-coin", "stat-emerald", "expenses_page", "expenses")
+    ] %}
+    {% if can_access(module) %}
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{{ url_for(endpoint) }}" class="stat-card {{ colour }}">
+            <span class="stat-icon"><i class="bi {{ icon }}"></i></span>
+            <h6>{{ label }}</h6>
+            <h3>{{ counts[key] }}</h3>
+            <small>View {{ label | lower }} &rarr;</small>
+        </a>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+
+<div class="row g-3 mt-1">
+    {% if can_access("bills") %}
+    <div class="col-md-6">
+        <div class="card alert-card h-100">
+            <div class="card-body">
+                <h5><i class="bi bi-receipt text-warning"></i> Unpaid Maintenance Bills</h5>
+                <p class="big-number mb-1">{{ unpaid_count }} unpaid</p>
+                <p class="text-muted mb-3">Total outstanding: <strong>{{ unpaid_total }} PKR</strong></p>
+                <a href="{{ url_for('bills_page') }}" class="btn btn-sm btn-primary">View Bills</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if can_access("complaints") %}
+    <div class="col-md-6">
+        <div class="card alert-card red h-100">
+            <div class="card-body">
+                <h5><i class="bi bi-chat-left-text text-danger"></i> Open Complaints</h5>
+                <p class="big-number mb-1">{{ open_complaints }} open</p>
+                <p class="text-muted mb-3">Complaints still waiting for a resolution.</p>
+                <a href="{{ url_for('complaints_page') }}" class="btn btn-sm btn-primary">View Complaints</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if can_access("expenses") %}
+<div class="card mt-3">
+    <div class="card-body">
+        <h5><i class="bi bi-cash-coin text-success"></i> Net Earning of the Society</h5>
+        <p class="big-number mb-1 {% if net_earning < 0 %}text-danger{% else %}text-success{% endif %}">{{ net_earning }} PKR</p>
+        <p class="text-muted mb-3">All time: total income minus total outgoing.</p>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <tbody>
+                    <tr><td>Maintenance bills</td><td class="text-end">{{ bills_total }} PKR</td></tr>
+                    <tr><td>Booking charges</td><td class="text-end">{{ bookings_total }} PKR</td></tr>
+                    <tr><th>Total income</th><th class="text-end">{{ total_income }} PKR</th></tr>
+                    <tr><td>Expenses</td><td class="text-end">&minus; {{ expenses_total }} PKR</td></tr>
+                    <tr><td>Employee salaries (active staff, per month)</td><td class="text-end">&minus; {{ salaries_total }} PKR</td></tr>
+                    <tr><th>Total outgoing</th><th class="text-end">&minus; {{ total_outgoing }} PKR</th></tr>
+                </tbody>
+            </table>
+        </div>
+        <a href="{{ url_for('expenses_page') }}" class="btn btn-sm btn-outline-primary mt-2">View Expenses</a>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mt-1">
+    {% if can_access("visitors") %}
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5><i class="bi bi-person-check text-success"></i> Recent Visitors</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead><tr><th>Visitor</th><th>Purpose</th><th>Entry</th><th>House</th></tr></thead>
+                        <tbody>
+                            {% for v in recent_visitors %}
+                            <tr>
+                                <td>{{ v.visitor_name }}</td>
+                                <td>{{ v.purpose }}</td>
+                                <td>{{ v.entry_time }}</td>
+                                <td>House {{ v.house_no }}, {{ v.block_name }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center">No visitors recorded.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{{ url_for('visitors_page') }}" class="btn btn-sm btn-outline-primary">View Visitors</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if can_access("complaints") %}
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5><i class="bi bi-chat-left-text text-danger"></i> Recent Complaints</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead><tr><th>ID</th><th>Category</th><th>Status</th><th>House</th></tr></thead>
+                        <tbody>
+                            {% for c in recent_complaints %}
+                            <tr>
+                                <td>{{ c.complaint_id }}</td>
+                                <td>{{ c.category }}</td>
+                                <td>{{ c.status }}</td>
+                                <td>House {{ c.house_no }}, {{ c.block_name }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center">No complaints recorded.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{{ url_for('complaints_page') }}" class="btn btn-sm btn-outline-primary">View Complaints</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card mt-3">
+    <div class="card-body">
+        <h5><i class="bi bi-lightning-charge text-warning"></i> Quick Actions</h5>
+        <p class="text-muted mb-3">The most common tasks, one click away.</p>
+        <div class="d-flex flex-wrap gap-2">
+            {% if can_access("owners", "full") %}<a href="{{ url_for('register_owner') }}" class="btn btn-sm btn-primary">Add Owner</a>{% endif %}
+            {% if can_access("houses", "full") %}<a href="{{ url_for('register_house') }}" class="btn btn-sm btn-primary">Add House</a>{% endif %}
+            {% if can_access("leases", "full") %}<a href="{{ url_for('register_lease') }}" class="btn btn-sm btn-primary">Add Lease</a>{% endif %}
+            {% if can_access("visitors", "full") %}<a href="{{ url_for('register_visitor') }}" class="btn btn-sm btn-primary">Add Visitor</a>{% endif %}
+            {% if can_access("bills", "full") %}<a href="{{ url_for('register_bill') }}" class="btn btn-sm btn-primary">Add Bill</a>{% endif %}
+            {% if can_access("complaints", "full") %}<a href="{{ url_for('register_complaint') }}" class="btn btn-sm btn-primary">Add Complaint</a>{% endif %}
+            {% if can_access("bookings", "full") %}<a href="{{ url_for('register_booking') }}" class="btn btn-sm btn-primary">Add Booking</a>{% endif %}
+            {% if can_access("expenses", "full") %}<a href="{{ url_for('register_expense') }}" class="btn btn-sm btn-primary">Add Expense</a>{% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
