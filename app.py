@@ -2207,25 +2207,33 @@ def _fetch_complaint(complaint_id):
             row = cursor.fetchone()
             if row is None:
                 return None, []
+
             cursor.execute("""
                 SELECT CA.EMPLOYEE_ID, E.EMP_FULL_NAME,
-                       TO_CHAR(CA.ASSIGNMENT_DATE, 'YYYY-MM-DD'),
-                       CA.ASSIGNMENT_STATUS
+                       TO_CHAR(CA.ASSIGNMENT_DATE, 'YYYY-MM-DD')
                 FROM COMPLAINT_ASSIGNMENT CA
                 JOIN EMPLOYEE E ON CA.EMPLOYEE_ID = E.EMPLOYEE_ID
                 WHERE CA.COMPLAINT_ID = :complaint_id
                 ORDER BY CA.ASSIGNMENT_DATE
             """, {"complaint_id": complaint_id})
-            assignments = [{
-                "employee_id": r[0], "employee_name": r[1],
-                "assignment_date": r[2], "status": r[3],
-            } for r in cursor.fetchall()]
-    values = {
-        "category": row[0], "description": row[1],
-        "date_reported": row[2], "date_resolved": row[3] or "",
-        "status": row[4], "house_id": str(row[5]),
-    }
-    return values, assignments
+            # MUST be indented inside 'with connection.cursor() as cursor:'
+            assignments = [
+                {
+                    "employee_id": r[0],
+                    "employee_name": r[1],
+                    "assignment_date": r[2],
+                }
+                for r in cursor.fetchall()
+            ]
+            values = {
+                "category": row[0],
+                "description": row[1],
+                "date_reported": row[2],
+                "date_resolved": row[3] or "",
+                "status": row[4],
+                "house_id": str(row[5]),
+            }
+            return values, assignments
 
 
 @app.route("/complaints/<int:complaint_id>/edit", methods=["GET", "POST"])
@@ -2235,7 +2243,16 @@ def edit_complaint(complaint_id):
     if values is None:
         abort(404)
     houses = _fetch_houses_for_form()
-    employees = _fetch_employees_for_form()
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT EMPLOYEE_ID, EMP_FULL_NAME, JOB_ROLE
+                FROM EMPLOYEE
+                WHERE UPPER(JOB_ROLE) <> 'ADMIN'
+                ORDER BY EMP_FULL_NAME
+            """)
+            employees = [{"id": row[0], "name": row[1], "role": row[2]}
+                    for row in cursor.fetchall()]
     _ensure_csrf("complaint_csrf_token")
     error = None
     if request.method == "POST":
@@ -2292,43 +2309,45 @@ def edit_complaint(complaint_id):
 def assign_complaint(complaint_id):
     _ensure_csrf("complaint_csrf_token")
     _check_csrf("complaint_csrf_token")
-    values, _assignments = _fetch_complaint(complaint_id)
+    values, assignments = _fetch_complaint(complaint_id)
     if values is None:
         abort(404)
+
     employee_id = request.form.get("employee_id", "").strip()
-    assignment_status = request.form.get(
-        "assignment_status", "ASSIGNED").strip()
     if not employee_id.isdigit():
         flash("Choose a registered employee to assign.", "danger")
         return redirect(url_for("edit_complaint", complaint_id=complaint_id))
-    if assignment_status not in {
-        "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CANCELLED"
-    }:
-        flash("Choose a valid assignment status.", "danger")
-        return redirect(url_for("edit_complaint", complaint_id=complaint_id))
+
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                # 1. Insert the employee assignment (without status)
                 cursor.execute("""
                     INSERT INTO COMPLAINT_ASSIGNMENT (
-                        COMPLAINT_ID, EMPLOYEE_ID,
-                        ASSIGNMENT_DATE, ASSIGNMENT_STATUS
+                        COMPLAINT_ID, EMPLOYEE_ID, ASSIGNMENT_DATE
                     ) VALUES (
-                        :complaint_id, :employee_id,
-                        TRUNC(SYSDATE), :status
+                        :complaint_id, :employee_id, TRUNC(SYSDATE)
                     )
                 """, {
                     "complaint_id": complaint_id,
                     "employee_id": int(employee_id),
-                    "status": assignment_status,
                 })
+
+                # 2. Update complaint status from OPEN (or CLOSED) to IN_PROGRESS
+                cursor.execute("""
+                    UPDATE COMPLAINT
+                    SET COMPLAINT_STATUS = 'IN_PROGRESS',
+                        DATE_RESOLVED = NULL
+                    WHERE COMPLAINT_ID = :complaint_id
+                      AND COMPLAINT_STATUS IN ('OPEN', 'CLOSED')
+                """, {"complaint_id": complaint_id})
+
             connection.commit()
-        flash("Complaint assigned successfully!", "success")
+        flash("Complaint assigned successfully and status set to In Progress!", "success")
     except oracledb.IntegrityError as exc:
         code = getattr(exc.args[0], "code", None)
         if code == 1:
-            flash("This employee is already assigned to this "
-                  "complaint.", "warning")
+            flash("This employee is already assigned to this complaint.", "warning")
         elif code == 2291:
             flash("The selected employee no longer exists.", "danger")
         else:
@@ -2337,6 +2356,50 @@ def assign_complaint(complaint_id):
     except oracledb.DatabaseError:
         app.logger.exception("Complaint assignment failed")
         flash("Database error. Complaint was not assigned.", "danger")
+    return redirect(url_for("edit_complaint", complaint_id=complaint_id))
+
+
+@app.route("/complaints/<int:complaint_id>/unassign/<int:employee_id>", methods=["POST"])
+@require_access('complaints', 'full')
+def unassign_complaint(complaint_id, employee_id):
+    _ensure_csrf("complaint_csrf_token")
+    _check_csrf("complaint_csrf_token")
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    DELETE FROM COMPLAINT_ASSIGNMENT
+                    WHERE COMPLAINT_ID = :complaint_id
+                      AND EMPLOYEE_ID = :employee_id
+                """, {
+                    "complaint_id": complaint_id,
+                    "employee_id": employee_id,
+                })
+                if cursor.rowcount == 0:
+                    flash("Assignment not found or already removed.", "warning")
+                else:
+                    # Check if any employees are still assigned to this complaint
+                    cursor.execute("""
+                        SELECT COUNT(*)
+                        FROM COMPLAINT_ASSIGNMENT
+                        WHERE COMPLAINT_ID = :complaint_id
+                    """, {"complaint_id": complaint_id})
+                    remaining = cursor.fetchone()[0]
+
+                    # If no employees remain, set complaint status back to OPEN
+                    if remaining == 0:
+                        cursor.execute("""
+                            UPDATE COMPLAINT
+                            SET COMPLAINT_STATUS = 'OPEN'
+                            WHERE COMPLAINT_ID = :complaint_id
+                              AND COMPLAINT_STATUS = 'IN_PROGRESS'
+                        """, {"complaint_id": complaint_id})
+
+                    connection.commit()
+                    flash("Employee unassigned from complaint.", "info")
+    except oracledb.DatabaseError:
+        app.logger.exception("Failed to unassign employee")
+        flash("Database error. Could not unassign employee.", "danger")
     return redirect(url_for("edit_complaint", complaint_id=complaint_id))
 
 

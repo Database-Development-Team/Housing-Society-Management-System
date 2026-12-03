@@ -42,14 +42,10 @@
                     <div class="col-md-6">
                         <label class="form-label">Status *</label>
                         <select name="status" class="form-select" required>
-                            {% for s in ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] %}
+                            {% for s in ["OPEN"] %}
                             <option value="{{ s }}" {% if values.status == s %}selected{% endif %}>{{ s }}</option>
                             {% endfor %}
                         </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Date Resolved (required if RESOLVED or CLOSED)</label>
-                        <input type="date" name="date_resolved" class="form-control" value="{{ values.date_resolved }}">
                     </div>
                 </div>
                 <div class="d-flex gap-2 mt-4">
