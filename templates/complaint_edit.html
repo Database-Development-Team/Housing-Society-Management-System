@@ -33,16 +33,17 @@
                         <textarea name="description" class="form-control" maxlength="500" rows="3" required>{{ values.description }}</textarea>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Date Reported *</label>
-                        <input type="date" name="date_reported" class="form-control" value="{{ values.date_reported }}" readonly required>
-                    <div class="col-md-6">
-                        <label class="form-label">Status *</label>
-                        <select name="status" class="form-select" required>
-                            {% for s in ["OPEN", "IN_PROGRESS","CLOSED"] %}
-                            <option value="{{ s }}" {% if values.status == s %}selected{% endif %}>{{ s }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
+    <label class="form-label">Date Reported *</label>
+    <input type="date" name="date_reported" class="form-control" value="{{ values.date_reported }}" required>
+</div>
+<div class="col-md-6">
+    <label class="form-label">Status *</label>
+    <select name="status" class="form-select" required>
+        {% for s in ["OPEN", "IN_PROGRESS", "CLOSED"] %}
+            <option value="{{ s }}" {% if values.status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+    </select>
+</div>
                     <div class="col-md-6">
                         <label class="form-label">Date Resolved (required if RESOLVED or CLOSED)</label>
                         <input type="date" name="date_resolved" class="form-control" value="{{ values.date_resolved }}">
