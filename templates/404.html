@@ -1,0 +1,36 @@
+{% from "_macros.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSMS | Page Not Found</title>
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <link href="{{ url_for('static', filename='css/tokens.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/login.css') }}" rel="stylesheet">
+</head>
+<body>
+<main class="error-shell">
+    <div class="error-card">
+        <span class="error-code tnum">Error 404</span>
+        <div>
+            <svg width="120" height="80" viewBox="0 0 120 80" fill="none" aria-hidden="true">
+                <rect x="20" y="14" width="80" height="52" rx="10" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <circle cx="52" cy="40" r="12" stroke="var(--accent)" stroke-width="1.75"/>
+                <path d="M61 49l10 10" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+                <path d="M48 40h8" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+        </div>
+        <h1 class="error-title">Page not found</h1>
+        <p class="error-desc">The page or record you requested could not be found. It may have been moved or deleted.</p>
+        <div class="error-actions">
+            <a href="{{ url_for('home') }}" class="btn btn-primary">{{ icon("layout-dashboard", "icon-sm") }} Back to Dashboard</a>
+            <button type="button" class="btn btn-secondary" onclick="window.history.back()">{{ icon("arrow-left", "icon-sm") }} Go Back</button>
+        </div>
+    </div>
+</main>
+<script src="{{ url_for('static', filename='vendor/lucide.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/shell.js') }}" defer></script>
+</body>
+</html>

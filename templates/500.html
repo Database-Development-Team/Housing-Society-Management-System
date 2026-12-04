@@ -1,0 +1,35 @@
+{% from "_macros.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSMS | Something Went Wrong</title>
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <link href="{{ url_for('static', filename='css/tokens.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/login.css') }}" rel="stylesheet">
+</head>
+<body>
+<main class="error-shell">
+    <div class="error-card">
+        <span class="error-code tnum">Error 500</span>
+        <div>
+            <svg width="120" height="80" viewBox="0 0 120 80" fill="none" aria-hidden="true">
+                <rect x="20" y="14" width="80" height="52" rx="10" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <path d="M60 28v16" stroke="var(--danger-solid)" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="60" cy="52" r="2" fill="var(--danger-solid)"/>
+            </svg>
+        </div>
+        <h1 class="error-title">Something went wrong</h1>
+        <p class="error-desc">An unexpected error occurred while processing your request. Please try again or return to the dashboard.</p>
+        <div class="error-actions">
+            <a href="{{ url_for('home') }}" class="btn btn-primary">{{ icon("layout-dashboard", "icon-sm") }} Back to Dashboard</a>
+            <button type="button" class="btn btn-secondary" onclick="window.location.reload()">{{ icon("refresh-cw", "icon-sm") }} Try Again</button>
+        </div>
+    </div>
+</main>
+<script src="{{ url_for('static', filename='vendor/lucide.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/shell.js') }}" defer></script>
+</body>
+</html>

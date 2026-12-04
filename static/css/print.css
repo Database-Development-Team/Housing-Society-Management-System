@@ -1,0 +1,90 @@
+/* ============================================================
+   Print Stylesheet (Bills, Lists & Reports)
+   ============================================================ */
+
+@media print {
+    @page {
+        margin: 12mm;
+    }
+
+    html, body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 11pt !important;
+    }
+
+    .sidebar,
+    .sidebar-backdrop,
+    .topbar,
+    .app-footer,
+    .dt-toolbar,
+    .dt-pagination,
+    .dt-no-match,
+    .row-actions,
+    .toast-container,
+    .modal-backdrop-custom,
+    .cmd-backdrop,
+    .page-head-actions,
+    .form-actions,
+    .form-back-link,
+    .no-print {
+        display: none !important;
+    }
+
+    .app-shell,
+    .main-area,
+    .page-wrap {
+        display: block !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        animation: none !important;
+    }
+
+    .card,
+    .dt-card,
+    .form-section-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        break-inside: avoid;
+    }
+
+    .dt-scroll,
+    .table-responsive {
+        max-height: none !important;
+        overflow: visible !important;
+        border: none !important;
+    }
+
+    .dt-table thead th,
+    .table thead th {
+        position: static !important;
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        border-bottom: 1px solid #94a3b8 !important;
+    }
+
+    .dt-table tbody td,
+    .table tbody td {
+        border-bottom: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+    }
+
+    /* Print all filtered rows across pagination */
+    .dt-table tbody tr.dt-row-hidden {
+        display: table-row !important;
+    }
+
+    /* Hide Actions column in printed tables */
+    th[data-no-export],
+    td:has(.row-actions) {
+        display: none !important;
+    }
+
+    .status-pill {
+        border: 1px solid #64748b !important;
+        color: #0f172a !important;
+        background: transparent !important;
+    }
+}
