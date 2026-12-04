@@ -1,101 +1,90 @@
-
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Register Owner{% endblock %}
 
 {% block content %}
-
-<div class="container py-5" style="max-width: 760px;">
-
-    <h2>Register New Owner</h2>
-    <p class="text-muted">
-        Enter the owner's personal information.
-    </p>
+<div class="form-shell">
+    {{ form_header(url_for('owners_page'), "Back to Owners", "Register New Owner", "Enter the property owner's identity and contact details.") }}
 
     {% if error %}
-    <div class="alert alert-danger" role="alert">
-        {{ error }}
-    </div>
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
 
-    <div class="card shadow-sm">
-        <div class="card-body p-4">
+    <form method="POST" action="{{ url_for('register_owner') }}" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
-            <form method="POST"
-                  action="{{ url_for('register_owner') }}">
-
-                <input type="hidden"
-                       name="_csrf_token"
-                       value="{{ csrf_token }}">
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-                        <label class="form-label">First Name *</label>
-                        <input type="text"
-                               name="first_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only"
-                               class="form-control"
-                               maxlength="50"
-                               value="{{ values.first_name }}"
-                               required>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">Last Name *</label>
-                        <input type="text"
-                               name="last_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only"
-                               class="form-control"
-                               maxlength="50"
-                               value="{{ values.last_name }}"
-                               required>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">CNIC Number *</label>
-                        <input type="text"
-                               name="cnic_number"
-                               class="form-control"
-                               placeholder="12345-1234567-1"
-                               maxlength="15"
-                               value="{{ values.cnic_number }}"
-                               required>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">Mobile Number</label>
-                        <input type="tel"
-                               name="mobile_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only"
-                               class="form-control"
-                               maxlength="15"
-                               value="{{ values.mobile_number }}">
-                    </div>
-
-                    <div class="col-12">
-                        <label class="form-label">Email Address</label>
-                        <input type="email"
-                               name="email_address"
-                               class="form-control"
-                               maxlength="100"
-                               value="{{ values.email_address }}">
-                    </div>
-
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("user-check") }}
+                <div>
+                    <h3 class="form-section-title">Personal Identity</h3>
+                    <p class="form-section-desc">Legal name and national identity number.</p>
                 </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="first_name" name="first_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.first_name }}" placeholder=" " required>
+                            <label for="first_name">First Name *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
 
-                <div class="mt-4 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">
-                        Save Owner
-                    </button>
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="last_name" name="last_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.last_name }}" placeholder=" " required>
+                            <label for="last_name">Last Name *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
 
-                    <a href="{{ url_for('owners_page') }}"
-                       class="btn btn-outline-secondary">
-                        Cancel
-                    </a>
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" placeholder=" " maxlength="15" value="{{ values.cnic_number }}" required>
+                            <label for="cnic_number">CNIC Number * (e.g. 12345-1234567-1)</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
                 </div>
-
-            </form>
-
+            </div>
         </div>
-    </div>
-</div>
 
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("phone") }}
+                <div>
+                    <h3 class="form-section-title">Contact Information</h3>
+                    <p class="form-section-desc">Phone and email used for society correspondence.</p>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="tel" id="mobile_number" name="mobile_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only" class="form-control tnum" maxlength="15" value="{{ values.mobile_number }}" placeholder=" ">
+                            <label for="mobile_number">Mobile Number</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="email" id="email_address" name="email_address" class="form-control" maxlength="100" value="{{ values.email_address }}" placeholder=" ">
+                            <label for="email_address">Email Address</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Save Owner", url_for('owners_page')) }}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

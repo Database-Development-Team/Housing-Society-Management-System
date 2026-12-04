@@ -1,133 +1,73 @@
-
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Register Tenant{% endblock %}
 
 {% block content %}
-
-<div class="container py-5" style="max-width: 800px;">
-
-    <h2>Register New Tenant</h2>
-
-    <p class="text-muted">
-        Enter the tenant's personal and family information.
-    </p>
+<div class="form-shell">
+    {{ form_header(url_for('tenants_page'), "Back to Tenants", "Register New Tenant", "Enter the tenant's personal and household information.") }}
 
     {% if error %}
-    <div class="alert alert-danger" role="alert">
-        {{ error }}
-    </div>
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
 
-    <div class="card shadow-sm mt-4">
-        <div class="card-body p-4">
+    <form method="POST" action="{{ url_for('register_tenant') }}" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
-            <form method="POST"
-                  action="{{ url_for('register_tenant') }}">
-
-                <input type="hidden"
-                       name="_csrf_token"
-                       value="{{ csrf_token }}">
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-
-                        <label class="form-label">
-                            Full Name *
-                        </label>
-
-                        <input type="text"
-                               name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only"
-                               class="form-control"
-                               maxlength="100"
-                               value="{{ values.full_name }}"
-                               required>
-
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("contact") }}
+                <div>
+                    <h3 class="form-section-title">Tenant Profile</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="full_name" name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.full_name }}" placeholder=" " required>
+                            <label for="full_name">Full Name *</label>
+                        </div>
+                        <div class="field-error"></div>
                     </div>
 
-                    <div class="col-md-6">
-
-                        <label class="form-label">
-                            CNIC Number *
-                        </label>
-
-                        <input type="text"
-                               name="cnic_number"
-                               class="form-control"
-                               placeholder="12345-1234567-1"
-                               maxlength="15"
-                               value="{{ values.cnic_number }}"
-                               required>
-
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" placeholder=" " maxlength="15" value="{{ values.cnic_number }}" required>
+                            <label for="cnic_number">CNIC Number * (e.g. 12345-1234567-1)</label>
+                        </div>
+                        <div class="field-error"></div>
                     </div>
 
-                    <div class="col-md-6">
-
-                        <label class="form-label">
-                            Contact Number
-                        </label>
-
-                        <input type="tel"
-                               name="contact_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only"
-                               class="form-control"
-                               maxlength="15"
-                               value="{{ values.contact_number }}">
-
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="tel" id="contact_number" name="contact_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only" class="form-control tnum" maxlength="15" value="{{ values.contact_number }}" placeholder=" ">
+                            <label for="contact_number">Contact Number</label>
+                        </div>
+                        <div class="field-error"></div>
                     </div>
 
-                    <div class="col-md-6">
-
-                        <label class="form-label">
-                            Family Members Count *
-                        </label>
-
-                        <input type="number"
-                               name="family_members_count" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only"
-                               class="form-control"
-                               min="0"
-                               max="999"
-                               step="1"
-                               value="{{ values.family_members_count }}"
-                               required>
-
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="number" id="family_members_count" name="family_members_count" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only" class="form-control tnum" min="0" max="999" step="1" value="{{ values.family_members_count }}" placeholder=" " required>
+                            <label for="family_members_count">Family Members Count *</label>
+                        </div>
+                        <div class="field-error"></div>
                     </div>
-
-                    
-
                 </div>
 
                 <div class="alert alert-info mt-4 mb-0">
-
-                    <strong>Important:</strong>
-
-                    Registering a tenant does not automatically
-                    assign a house, create a lease agreement,
-                    or register the tenant as a resident.
-
-                    These operations are managed separately.
-
+                    {{ icon("info") }}
+                    <div>Registering a tenant does not automatically assign a house, create a lease, or register the tenant as a resident.</div>
                 </div>
-
-                <div class="mt-4 d-flex gap-2">
-
-                    <button type="submit"
-                            class="btn btn-primary">
-                        Save Tenant
-                    </button>
-
-                    <a href="{{ url_for('tenants_page') }}"
-                       class="btn btn-outline-secondary">
-                        Cancel
-                    </a>
-
-                </div>
-
-            </form>
-
+            </div>
         </div>
-    </div>
 
+        {{ form_actions("Save Tenant", url_for('tenants_page')) }}
+    </form>
 </div>
+{% endblock %}
 
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

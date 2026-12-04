@@ -109,3 +109,29 @@
     </div>
 </div>
 {%- endmacro %}
+
+{% macro form_header(back_url, back_label, title, subtitle) -%}
+<a href="{{ back_url }}" class="form-back-link">{{ icon("arrow-left", "icon-sm") }} {{ back_label }}</a>
+<div class="page-head">
+    <div>
+        <h2 class="page-head-title">{{ title }}</h2>
+        <p class="page-head-sub">{{ subtitle }}</p>
+    </div>
+</div>
+{%- endmacro %}
+
+{% macro form_actions(submit_label, cancel_url, disabled=False, loading_text="Saving...") -%}
+<div class="form-actions">
+    <div class="form-actions-left">
+        <span class="dirty-indicator" data-dirty-indicator>
+            {{ icon("circle-dot", "icon-sm") }} Unsaved changes
+        </span>
+    </div>
+    <div class="form-actions-right">
+        <a href="{{ cancel_url }}" class="btn btn-secondary" data-cancel-link>Cancel</a>
+        <button type="submit" class="btn btn-primary" data-loading-text="{{ loading_text }}" {% if disabled %}disabled{% endif %}>
+            {{ icon("check", "icon-sm") }} {{ submit_label }}
+        </button>
+    </div>
+</div>
+{%- endmacro %}

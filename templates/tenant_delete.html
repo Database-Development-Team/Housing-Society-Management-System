@@ -1,121 +1,52 @@
-
 {% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, form_header %}
 
 {% block title %}Delete Tenant{% endblock %}
 
 {% block content %}
+<div class="form-shell">
+    {{ form_header(url_for('tenants_page'), "Back to Tenants", "Delete Tenant #" ~ tenant_id, "Review tenant details and dependencies before deletion.") }}
 
-<div class="container py-5" style="max-width: 800px;">
-
-    <h2>Delete Tenant #{{ tenant_id }}</h2>
-
-    <p class="text-muted">
-        Review tenant details before permanent deletion.
-    </p>
-
-    <div class="card shadow-sm mt-4">
-        <div class="card-body p-4">
-
-            <h5>{{ tenant.full_name }}</h5>
-
-            <p>
-                Contact Number:
-                {{ tenant.contact_number or "N/A" }}
-            </p>
-
-            <hr>
-
-            <h5>Related Database Records</h5>
-
-            <table class="table table-bordered mt-3">
-
-                <thead class="table-light">
-                    <tr>
-                        <th>Related Table</th>
-                        <th>Number of Records</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    <tr>
-                        <td>Leases</td>
-                        <td>{{ tenant.lease_count }}</td>
-                    </tr>
-
-                    <tr>
-                        <td>Residents</td>
-                        <td>{{ tenant.resident_count }}</td>
-                    </tr>
-                </tbody>
-
-            </table>
+    <div class="form-section-card">
+        <div class="form-section-head">
+            {{ avatar(tenant.full_name, "avatar-md") }}
+            <div>
+                <h3 class="form-section-title">{{ tenant.full_name }}</h3>
+                <p class="form-section-desc tnum">{{ tenant.contact_number or "N/A" }}</p>
+            </div>
+        </div>
+        <div class="form-section-body">
+            <dl class="detail-kv-list mb-4">
+                <div class="detail-kv">
+                    <dt>Linked Leases</dt>
+                    <dd class="tnum">{{ tenant.lease_count }}</dd>
+                </div>
+                <div class="detail-kv">
+                    <dt>Linked Residents</dt>
+                    <dd class="tnum">{{ tenant.resident_count }}</dd>
+                </div>
+            </dl>
 
             {% if has_dependencies %}
-
-                <div class="alert alert-warning">
-
-                    <strong>Deletion Not Allowed</strong>
-
-                    <p class="mt-2 mb-0">
-                        This tenant cannot be deleted
-                        because related lease or resident
-                        records exist.
-                    </p>
-
-                </div>
-
-                <a href="{{ url_for('tenants_page') }}"
-                   class="btn btn-secondary">
-                    Back to Tenants
-                </a>
-
+            <div class="alert alert-warning">
+                {{ icon("alert-triangle") }}
+                <div><strong>Deletion Not Allowed:</strong> This tenant cannot be deleted because related lease or resident records exist.</div>
+            </div>
+            <a href="{{ url_for('tenants_page') }}" class="btn btn-secondary">{{ icon("arrow-left", "icon-sm") }} Back to Tenants</a>
             {% else %}
-
-                <div class="alert alert-danger">
-
-                    <strong>Confirm Permanent Deletion</strong>
-
-                    <p class="mt-2 mb-0">
-                        Are you sure you want to
-                        permanently delete this tenant?
-
-                        This action cannot be undone
-                        through the application.
-                    </p>
-
+            <div class="alert alert-danger">
+                {{ icon("alert-octagon") }}
+                <div><strong>Confirm Permanent Deletion:</strong> Are you sure you want to permanently delete this tenant?</div>
+            </div>
+            <form method="POST" action="{{ url_for('delete_tenant', tenant_id=tenant_id) }}" data-confirm-submit data-confirm-title="Delete Tenant" data-confirm-message="Permanently delete {{ tenant.full_name }}?" data-confirm-btn="Yes, Delete Tenant">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-danger">{{ icon("trash-2", "icon-sm") }} Yes, Delete Tenant</button>
+                    <a href="{{ url_for('tenants_page') }}" class="btn btn-secondary">Cancel</a>
                 </div>
-
-                <form method="POST"
-                      action="{{ url_for(
-                          'delete_tenant',
-                          tenant_id=tenant_id
-                      ) }}">
-
-                    <input type="hidden"
-                           name="_csrf_token"
-                           value="{{ csrf_token }}">
-
-                    <div class="d-flex gap-2">
-
-                        <button type="submit"
-                                class="btn btn-danger">
-                            Yes, Delete Tenant
-                        </button>
-
-                        <a href="{{ url_for('tenants_page') }}"
-                           class="btn btn-outline-secondary">
-                            Cancel
-                        </a>
-
-                    </div>
-
-                </form>
-
+            </form>
             {% endif %}
-
         </div>
     </div>
-
 </div>
-
 {% endblock %}

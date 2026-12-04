@@ -1,118 +1,165 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, form_header, form_actions %}
 
 {% block title %}Edit Complaint{% endblock %}
 
 {% block content %}
+<div class="form-shell">
+    {{ form_header(url_for('complaints_page'), "Back to Complaints", "Edit Complaint #" ~ complaint_id, "Update complaint status and manage assigned employees.") }}
 
-<div class="container py-5" style="max-width: 850px;">
-    <h2>Edit Complaint #{{ complaint_id }}</h2>
-    <p class="text-muted">Update the complaint and assign it to an employee below.</p>
     {% if error %}
     <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
-    <div class="card shadow-sm mt-4">
-        <div class="card-body p-4">
-            <form method="POST">
+
+    <form method="POST" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("message-square-warning") }}
+                <div>
+                    <h3 class="form-section-title">Complaint Details</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="house_id" name="house_id" class="form-select" required>
+                                <option value="">-- Select House --</option>
+                                {% for house in houses %}
+                                <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="house_id">House *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="category" name="category" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.category }}" placeholder=" " required>
+                            <label for="category">Category *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <textarea id="description" name="description" class="form-control" maxlength="500" rows="3" placeholder=" " required>{{ values.description }}</textarea>
+                            <label for="description">Issue Description *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="date" id="date_reported" name="date_reported" class="form-control tnum" value="{{ values.date_reported }}" required>
+                            <label for="date_reported">Date Reported *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="status" name="status" class="form-select" required>
+                                {% for s in ["OPEN", "IN_PROGRESS", "CLOSED"] %}
+                                <option value="{{ s }}" {% if values.status == s %}selected{% endif %}>{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="status">Status *</label>
+                        </div>
+                    </div>
+
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <input type="date" id="date_resolved" name="date_resolved" class="form-control tnum" value="{{ values.date_resolved }}">
+                            <label for="date_resolved">Date Resolved (required if RESOLVED or CLOSED)</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Update Complaint", url_for('complaints_page'), False, "Updating...") }}
+    </form>
+
+    <div class="form-section-card mt-4">
+        <div class="form-section-head">
+            {{ icon("users") }}
+            <div>
+                <h3 class="form-section-title">Assigned Employees</h3>
+                <p class="form-section-desc">Staff assigned to investigate or resolve this complaint.</p>
+            </div>
+        </div>
+        <div class="form-section-body">
+            {% if assignments %}
+            <div class="table-responsive mb-4">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Assigned On</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in assignments %}
+                        <tr>
+                            <td>
+                                <div class="person-cell">
+                                    {{ avatar(a.employee_name, "avatar-sm") }}
+                                    <span>{{ a.employee_name }}</span>
+                                </div>
+                            </td>
+                            <td class="tnum">{{ a.assignment_date }}</td>
+                            <td class="text-end">
+                                <form method="POST"
+                                      action="{{ url_for('unassign_complaint', complaint_id=complaint_id, employee_id=a.employee_id) }}"
+                                      data-confirm-submit
+                                      data-confirm-title="Unassign Employee"
+                                      data-confirm-message="Unassign {{ a.employee_name }} from this complaint?"
+                                      data-confirm-btn="Unassign">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">{{ icon("user-minus", "icon-sm") }} Unassign</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted mb-4">No employee assigned yet.</p>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('assign_complaint', complaint_id=complaint_id) }}" data-enhanced-form>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">House *</label>
-                        <select name="house_id" class="form-select" required>
-                            <option value="">-- Select House --</option>
-                            {% for house in houses %}
-                            <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
-                            {% endfor %}
-                        </select>
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-8 field-group">
+                        <div class="field-float">
+                            <select id="assign_employee_id" name="employee_id" class="form-select" required>
+                                <option value="">-- Select Employee --</option>
+                                {% for employee in employees %}
+                                <option value="{{ employee.id }}">{{ employee.name }} ({{ employee.role }})</option>
+                                {% endfor %}
+                            </select>
+                            <label for="assign_employee_id">Assign an Employee *</label>
+                        </div>
+                        <div class="field-error"></div>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Category *</label>
-                        <input type="text" name="category" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.category }}" required>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary w-100" data-loading-text="Assigning..." {% if not employees %}disabled{% endif %}>
+                            {{ icon("user-plus", "icon-sm") }} Assign Employee
+                        </button>
                     </div>
-                    <div class="col-12">
-                        <label class="form-label">Issue Description *</label>
-                        <textarea name="description" class="form-control" maxlength="500" rows="3" required>{{ values.description }}</textarea>
-                    </div>
-                    <div class="col-md-6">
-    <label class="form-label">Date Reported *</label>
-    <input type="date" name="date_reported" class="form-control" value="{{ values.date_reported }}" required>
-</div>
-<div class="col-md-6">
-    <label class="form-label">Status *</label>
-    <select name="status" class="form-select" required>
-        {% for s in ["OPEN", "IN_PROGRESS", "CLOSED"] %}
-            <option value="{{ s }}" {% if values.status == s %}selected{% endif %}>{{ s }}</option>
-        {% endfor %}
-    </select>
-</div>
-                    <div class="col-md-6">
-                        <label class="form-label">Date Resolved (required if RESOLVED or CLOSED)</label>
-                        <input type="date" name="date_resolved" class="form-control" value="{{ values.date_resolved }}">
-                    </div>
-                </div>
-                <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary">Update Complaint</button>
-                    <a href="{{ url_for('complaints_page') }}" class="btn btn-outline-secondary">Cancel</a>
                 </div>
             </form>
         </div>
     </div>
-
-    <div class="card shadow-sm mt-4">
-        <div class="card-body p-4">
-            <h5>Assigned Employees</h5>
-           <!-- Lines 64–88: Assigned Employees Table -->
-{% if assignments %}
-  <table class="table table-sm mt-3">
-    <thead>
-      <tr>
-        <th>Employee</th>
-        <th>Assigned On</th>
-        <th>Action</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for a in assignments %}
-        <tr>
-          <td>{{ a.employee_name }}</td>
-          <td>{{ a.assignment_date }}</td>
-          <td>
-            <form method="POST"
-              action="{{ url_for('unassign_complaint', complaint_id=complaint_id, employee_id=a.employee_id) }}"
-                onsubmit="return confirm('Unassign {{ a.employee_name }} from this complaint?');">
-                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                <button type="submit" class="btn btn-sm btn-outline-danger">Unassign</button>
-            </form>
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p class="text-muted mt-2">No employee assigned yet.</p>
-{% endif %}
-
-<!-- Lines 94–120: Assign an Employee Form -->
-    <h5 class="mt-4">Assign an Employee</h5>
-<form method="POST" action="{{ url_for('assign_complaint', complaint_id=complaint_id) }}">
-  <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-  <div class="row g-3">
-...
-    <div class="col-md-12">
-      <label class="form-label">Employee *</label>
-      <select name="employee_id" class="form-select" required>
-        <option value="">-- Select Employee --</option>
-        {% for employee in employees %}
-          <option value="{{ employee.id }}">{{ employee.name }} ({{ employee.role }})</option>
-        {% endfor %}
-      </select>
-    </div>
-  </div>
-  <button type="submit" class="btn btn-primary mt-3" {% if not employees %}disabled{% endif %}>
-    Assign Employee
-  </button>
-</form>
-        </div>
-    </div>
 </div>
+{% endblock %}
 
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

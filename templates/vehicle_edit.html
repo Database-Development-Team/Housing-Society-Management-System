@@ -1,60 +1,93 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Edit Vehicle{% endblock %}
 
 {% block content %}
+<div class="form-shell">
+    {{ form_header(url_for('vehicles_page'), "Back to Vehicles", "Edit Vehicle #" ~ vehicle_id, "Update vehicle details and resident assignment.") }}
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">Edit Vehicle #{{ vehicle_id }}</h4>
+    {% if error %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("car") }}
+                <div>
+                    <h3 class="form-section-title">Vehicle Details</h3>
                 </div>
-                <div class="card-body">
-                    {% if error %}
-                    <div class="alert alert-danger" role="alert">{{ error }}</div>
-                    {% endif %}
-                    <form method="POST">
-                        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                        <div class="mb-3">
-                            <label class="form-label">License Plate Number <span class="text-danger">*</span></label>
-                            <input type="text" name="license_plate_no" class="form-control" maxlength="20" value="{{ values.license_plate_no }}" required>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="license_plate_no" name="license_plate_no" class="form-control" maxlength="20" value="{{ values.license_plate_no }}" placeholder=" " required>
+                            <label for="license_plate_no">License Plate Number *</label>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Vehicle Make <span class="text-danger">*</span></label>
-                            <input type="text" name="vehicle_make" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.vehicle_make }}" required>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="vehicle_make" name="vehicle_make" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.vehicle_make }}" placeholder=" " required>
+                            <label for="vehicle_make">Vehicle Make *</label>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Vehicle Model</label>
-                            <input type="text" name="vehicle_model" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.vehicle_model }}">
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="vehicle_model" name="vehicle_model" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.vehicle_model }}" placeholder=" ">
+                            <label for="vehicle_model">Vehicle Model</label>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Vehicle Color</label>
-                            <input type="text" name="vehicle_color" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="30" value="{{ values.vehicle_color }}">
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="vehicle_color" name="vehicle_color" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="30" value="{{ values.vehicle_color }}" placeholder=" ">
+                            <label for="vehicle_color">Vehicle Color</label>
                         </div>
-                        
-                        
-                        <div class="mb-3">
-                            <label class="form-label">Select Resident <span class="text-danger">*</span></label>
-                            <select name="resident_id" class="form-select" required>
-                                <option value="">-- Select a Resident --</option>
-                                {% for resident in residents %}
-                                <option value="{{ resident.id }}" {% if values.resident_id == resident.id|string %}selected{% endif %}>
-                                    {{ resident.name }} ({{ resident.relation_type }}) - House {{ resident.house_no }}, Street {{ resident.street_number }}, {{ resident.block_name }}
-                                </option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="d-flex gap-2 mt-4">
-                            <button type="submit" class="btn btn-primary">Update Vehicle</button>
-                            <a href="{{ url_for('vehicles_page') }}" class="btn btn-secondary">Cancel</a>
-                        </div>
-                    </form>
+                        <div class="field-error"></div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-</div>
 
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("users") }}
+                <div>
+                    <h3 class="form-section-title">Registered Resident</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="field-group">
+                    <div class="field-float">
+                        <select id="resident_id" name="resident_id" class="form-select" required>
+                            <option value="">-- Select a Resident --</option>
+                            {% for resident in residents %}
+                            <option value="{{ resident.id }}" {% if values.resident_id == resident.id|string %}selected{% endif %}>
+                                {{ resident.name }} ({{ resident.relation_type }}) - House {{ resident.house_no }}, Street {{ resident.street_number }}, {{ resident.block_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <label for="resident_id">Select Resident *</label>
+                    </div>
+                    <div class="field-error"></div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Update Vehicle", url_for('vehicles_page'), False, "Updating...") }}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

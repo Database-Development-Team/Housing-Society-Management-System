@@ -1,34 +1,45 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Settings{% endblock %}
 
 {% block content %}
+<div class="form-shell-narrow">
+    {{ form_header(url_for('home'), "Back to Dashboard", "Society Settings", "Configure global society billing parameters.") }}
 
-<div class="container py-5">
-    <h2>Society Settings</h2>
-    <p class="text-muted">Admin only. This rate applies to the whole society.</p>
     {% if error %}
     <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
-    <div class="card shadow-sm" style="max-width: 560px;">
-        <div class="card-body">
-            <h5>Maintenance fee per marla</h5>
-            <p class="text-muted mb-3">Every new bill is calculated as house size in marla &times; this rate, due on the 15th of the billing month. Changing the rate does <strong>not</strong> change bills that already exist.</p>
-            <form method="POST" action="{{ url_for('settings_page') }}">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                <div class="mb-3">
-                    <label class="form-label" for="fee_per_marla">Fee per marla (PKR)</label>
-                    <div class="input-group">
-                        <input type="number" id="fee_per_marla" name="fee_per_marla" class="form-control" value="{{ fee_per_marla }}" min="0.01" max="100000" step="0.01" required>
-                        <span class="input-group-text">PKR / marla / month</span>
-                    </div>
-                    <div class="form-text">Current rate: <strong>{{ fee_per_marla }} PKR</strong> per marla per month.</div>
-                </div>
-                <button type="submit" class="btn btn-primary">Save Fee</button>
-                <a href="{{ url_for('bills_page') }}" class="btn btn-outline-secondary">Back to Bills</a>
-            </form>
-        </div>
-    </div>
-</div>
 
+    <form method="POST" action="{{ url_for('settings_page') }}" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("sliders") }}
+                <div>
+                    <h3 class="form-section-title">Maintenance Fee Per Marla</h3>
+                    <p class="form-section-desc">Applied to all newly generated monthly bills (house size &times; rate, due on the 15th). Existing bills are unchanged.</p>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="field-group">
+                    <label class="form-label" for="fee_per_marla">Fee per marla (PKR) *</label>
+                    <div class="input-group-addon">
+                        <input type="number" id="fee_per_marla" name="fee_per_marla" class="form-control tnum" value="{{ fee_per_marla }}" min="0.01" max="100000" step="0.01" required>
+                        <span class="input-addon-text">PKR / marla / mo</span>
+                    </div>
+                    <div class="field-hint">Current rate: <strong class="tnum">{{ fee_per_marla }} PKR</strong> per marla per month.</div>
+                    <div class="field-error"></div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Save Fee", url_for('bills_page'), False, "Saving...") }}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

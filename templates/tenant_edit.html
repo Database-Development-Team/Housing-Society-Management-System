@@ -1,156 +1,84 @@
-
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Edit Tenant{% endblock %}
 
 {% block content %}
-
-<div class="container py-5" style="max-width: 800px;">
-
-    <h2>Edit Tenant #{{ tenant_id }}</h2>
-
-    <p class="text-muted">
-        Update existing tenant information.
-    </p>
+<div class="form-shell">
+    {{ form_header(url_for('tenants_page'), "Back to Tenants", "Edit Tenant #" ~ tenant_id, "Update existing tenant contact and family details.") }}
 
     {% if error %}
-    <div class="alert alert-danger" role="alert">
-        {{ error }}
-    </div>
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
 
-    <div class="card shadow-sm">
-        <div class="card-body p-4">
+    <form method="POST" action="{{ url_for('edit_tenant', tenant_id=tenant_id) }}" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
-            <form method="POST"
-                  action="{{ url_for(
-                      'edit_tenant',
-                      tenant_id=tenant_id
-                  ) }}">
-
-                <input type="hidden"
-                       name="_csrf_token"
-                       value="{{ csrf_token }}">
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-
-                        <label class="form-label">
-                            Full Name *
-                        </label>
-
-                        <input type="text"
-                               name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only"
-                               class="form-control"
-                               maxlength="100"
-                               value="{{ values.full_name }}"
-                               {% if tenant.resident_count > 0 %}
-                               readonly
-                               {% endif %}
-                               required>
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("contact") }}
+                <div>
+                    <h3 class="form-section-title">Tenant Profile</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="full_name" name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.full_name }}" placeholder=" " {% if tenant.resident_count > 0 %}readonly{% endif %} required>
+                            <label for="full_name">Full Name *</label>
+                        </div>
+                        <div class="field-error"></div>
                     </div>
 
-                    <div class="col-md-6">
-
-                        <label class="form-label">
-                            CNIC Number *
-                        </label>
-
-                        <input type="text"
-                               name="cnic_number"
-                               class="form-control"
-                               maxlength="15"
-                               value="{{ values.cnic_number }}"
-                               {% if tenant.resident_count > 0 %}
-                               readonly
-                               {% endif %}
-                               required>
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" maxlength="15" value="{{ values.cnic_number }}" placeholder=" " {% if tenant.resident_count > 0 %}readonly{% endif %} required>
+                            <label for="cnic_number">CNIC Number *</label>
+                        </div>
+                        <div class="field-error"></div>
                     </div>
 
-                    <div class="col-md-6">
-
-                        <label class="form-label">
-                            Contact Number
-                        </label>
-
-                        <input type="tel"
-                               name="contact_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only"
-                               class="form-control"
-                               maxlength="15"
-                               value="{{ values.contact_number }}">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="tel" id="contact_number" name="contact_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only" class="form-control tnum" maxlength="15" value="{{ values.contact_number }}" placeholder=" ">
+                            <label for="contact_number">Contact Number</label>
+                        </div>
+                        <div class="field-error"></div>
                     </div>
 
-                    <div class="col-md-6">
-
-                        <label class="form-label">
-                            Family Members Count *
-                        </label>
-
-                        <input type="number"
-                               name="family_members_count" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only"
-                               class="form-control"
-                               min="0"
-                               max="999"
-                               step="1"
-                               value="{{ values.family_members_count }}"
-                               required>
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="number" id="family_members_count" name="family_members_count" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only" class="form-control tnum" min="0" max="999" step="1" value="{{ values.family_members_count }}" placeholder=" " required>
+                            <label for="family_members_count">Family Members Count *</label>
+                        </div>
+                        <div class="field-error"></div>
                     </div>
 
-                    
-
-                    <div class="col-md-6">
-
-                        <label class="form-label">
-                            Registration Date
-                        </label>
-
-                        <input type="text"
-                               class="form-control"
-                               value="{{ tenant.registration_date or 'N/A' }}"
-                               readonly>
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <input type="text" id="reg_date_readonly" class="form-control tnum" value="{{ tenant.registration_date or 'N/A' }}" placeholder=" " readonly>
+                            <label for="reg_date_readonly">Registration Date (Read Only)</label>
+                        </div>
                     </div>
-
                 </div>
 
-                <div class="alert alert-info mt-4">
-
-                    <p class="mb-1">
-                        Linked leases: {{ tenant.lease_count }}
-                    </p>
-
-                    <p class="mb-0">
-                        Linked residents: {{ tenant.resident_count }}
-                    </p>
-
-                    {% if tenant.resident_count > 0 %}
-                    <p class="mb-0 mt-2">
-                        Name and CNIC are read-only because
-                        resident records reference this tenant.
-                    </p>
-                    {% endif %}
-
+                <div class="alert alert-info mt-4 mb-0">
+                    {{ icon("info") }}
+                    <div>
+                        Linked leases: <strong class="tnum">{{ tenant.lease_count }}</strong> &middot;
+                        Linked residents: <strong class="tnum">{{ tenant.resident_count }}</strong>.
+                        {% if tenant.resident_count > 0 %}Name and CNIC are read-only while resident records reference this tenant.{% endif %}
+                    </div>
                 </div>
-
-                <div class="d-flex gap-2">
-
-                    <button type="submit"
-                            class="btn btn-primary">
-                        Update Tenant
-                    </button>
-
-                    <a href="{{ url_for('tenants_page') }}"
-                       class="btn btn-outline-secondary">
-                        Cancel
-                    </a>
-
-                </div>
-
-            </form>
-
+            </div>
         </div>
-    </div>
 
+        {{ form_actions("Update Tenant", url_for('tenants_page'), False, "Updating...") }}
+    </form>
 </div>
+{% endblock %}
 
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

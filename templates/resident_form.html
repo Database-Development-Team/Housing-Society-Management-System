@@ -1,230 +1,135 @@
-
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Register Resident{% endblock %}
 
 {% block content %}
-
-<div class="container py-5" style="max-width: 800px;">
-
-    <h2>Register New Resident</h2>
-
-    <p class="text-muted">
-        Enter resident information and assign a registered house.
-    </p>
+<div class="form-shell">
+    {{ form_header(url_for('residents_page'), "Back to Residents", "Register New Resident", "Enter resident information and assign a registered house.") }}
 
     {% if error %}
-    <div class="alert alert-danger" role="alert">
-        {{ error }}
-    </div>
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
 
     {% if not houses %}
     <div class="alert alert-warning">
-        No houses are registered.
-        Register a house before registering residents.
+        {{ icon("alert-triangle") }}
+        <div>No houses are registered. Register a house before registering residents.</div>
     </div>
     {% endif %}
 
-    <div class="card shadow-sm mt-4">
+    <form method="POST" action="{{ url_for('register_resident') }}" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
-        <div class="card-body p-4">
-
-            <form method="POST"
-                  action="{{ url_for('register_resident') }}">
-
-                <input type="hidden"
-                       name="_csrf_token"
-                       value="{{ csrf_token }}">
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-                        <label class="form-label">
-                            Full Name *
-                        </label>
-
-                        <input type="text"
-                               name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only"
-                               class="form-control"
-                               maxlength="100"
-                               value="{{ values.full_name }}"
-                               required>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">
-                            CNIC Number
-                        </label>
-
-                        <input type="text"
-                               name="cnic_number"
-                               class="form-control"
-                               maxlength="15"
-                               placeholder="12345-1234567-1"
-                               value="{{ values.cnic_number }}">
-
-                        <small class="text-muted">
-                            Optional for family members and others.
-                            Required for OWNER and TENANT roles.
-                        </small>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">
-                            Contact Number
-                        </label>
-
-                        <input type="tel"
-                               name="contact_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only"
-                               class="form-control"
-                               maxlength="15"
-                               value="{{ values.contact_number }}">
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">
-                            Relation Type *
-                        </label>
-
-                        <select name="relation_type"
-                                class="form-select"
-                                required>
-
-                            <option value="">
-                                Select Relation Type
-                            </option>
-
-                            {% for role in [
-                                "OWNER",
-                                "TENANT"
-                            ] %}
-
-                            <option value="{{ role }}"
-                                {% if values.relation_type == role %}
-                                selected
-                                {% endif %}>
-                                {{ role | replace("_", " ") }}
-                            </option>
-
-                            {% endfor %}
-
-                        </select>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">
-                            House *
-                        </label>
-
-                        <select name="house_id"
-                                class="form-select"
-                                required>
-
-                            <option value="">
-                                Select House
-                            </option>
-
-                            {% for house in houses %}
-
-                            <option value="{{ house.id }}"
-                                {% if values.house_id == house.id|string %}
-                                selected
-                                {% endif %}>
-                                {{ house.label }}
-                            </option>
-
-                            {% endfor %}
-
-                        </select>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">
-                            Registered Tenant
-                        </label>
-
-                        <select name="tenant_id"
-                                class="form-select">
-
-                            <option value="">
-                                Select Tenant (if applicable)
-                            </option>
-
-                            {% for tenant in tenants %}
-
-                            <option value="{{ tenant.id }}"
-                                {% if values.tenant_id == tenant.id|string %}
-                                selected
-                                {% endif %}>
-                                {{ tenant.name }} (ID: {{ tenant.id }})
-                            </option>
-
-                            {% endfor %}
-
-                        </select>
-
-                        <small class="text-muted">
-                            Select only when Relation Type is TENANT.
-                            The tenant must have a current ACTIVE lease
-                            for the chosen house.
-                        </small>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">
-                            Move-in Date *
-                        </label>
-
-                        <input type="date"
-                               name="move_in_date"
-                               class="form-control"
-                               value="{{ values.move_in_date }}"
-                               required>
-                    </div>
-
-                    <div class="col-12">
-
-                        <div class="alert alert-info mb-0">
-
-                            For OWNER or TENANT, enter the exact
-                            registered name and CNIC.
-
-                            <p class="mb-0 mt-2">
-                                For OWNER, the owner reference is
-                                automatically taken from the selected house.
-                                FAMILY MEMBER and OTHER residents must
-                                have an active primary resident in that house.
-                            </p>
-
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("home") }}
+                <div>
+                    <h3 class="form-section-title">House &amp; Residency Role</h3>
+                    <p class="form-section-desc">Selecting OWNER or TENANT auto-populates verified identity details.</p>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="relation_type" name="relation_type" class="form-select" required>
+                                <option value="">Select Relation Type</option>
+                                {% for role in ["OWNER", "TENANT"] %}
+                                <option value="{{ role }}" {% if values.relation_type == role %}selected{% endif %}>{{ role | replace("_", " ") }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="relation_type">Relation Type *</label>
                         </div>
-
+                        <div class="field-error"></div>
                     </div>
 
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="house_id" name="house_id" class="form-select" required>
+                                <option value="">Select House</option>
+                                {% for house in houses %}
+                                <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="house_id">House *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="tenant_id" name="tenant_id" class="form-select">
+                                <option value="">Select Tenant (if applicable)</option>
+                                {% for tenant in tenants %}
+                                <option value="{{ tenant.id }}" {% if values.tenant_id == tenant.id|string %}selected{% endif %}>{{ tenant.name }} (ID: {{ tenant.id }})</option>
+                                {% endfor %}
+                            </select>
+                            <label for="tenant_id">Registered Tenant</label>
+                        </div>
+                        <div class="field-hint">Select only when Relation Type is TENANT (requires an ACTIVE lease for the chosen house).</div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="date" id="move_in_date" name="move_in_date" class="form-control tnum" value="{{ values.move_in_date }}" required>
+                            <label for="move_in_date">Move-in Date *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
                 </div>
-
-                <div class="mt-4 d-flex gap-2">
-
-                    <button type="submit"
-                            class="btn btn-primary"
-                            {% if not houses %}disabled{% endif %}>
-                        Save Resident
-                    </button>
-
-                    <a href="{{ url_for('residents_page') }}"
-                       class="btn btn-outline-secondary">
-                        Cancel
-                    </a>
-
-                </div>
-
-            </form>
-
+            </div>
         </div>
-    </div>
 
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("users") }}
+                <div>
+                    <h3 class="form-section-title">Resident Details</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="full_name" name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.full_name }}" placeholder=" " required>
+                            <label for="full_name">Full Name *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" maxlength="15" placeholder=" " value="{{ values.cnic_number }}">
+                            <label for="cnic_number">CNIC Number (e.g. 12345-1234567-1)</label>
+                        </div>
+                        <div class="field-hint">Required for OWNER and TENANT roles.</div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <input type="tel" id="contact_number" name="contact_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only" class="form-control tnum" maxlength="15" value="{{ values.contact_number }}" placeholder=" ">
+                            <label for="contact_number">Contact Number</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info mt-4 mb-0">
+                    {{ icon("info") }}
+                    <div>For OWNER or TENANT, enter the exact registered name and CNIC. For OWNER, the owner reference is automatically taken from the selected house.</div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Save Resident", url_for('residents_page'), not houses) }}
+    </form>
 </div>
+{% endblock %}
 
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 <script>
   const housesData = JSON.parse('{{ houses | tojson | safe }}');
   const tenantsData = JSON.parse('{{ tenants | tojson | safe }}');
@@ -242,7 +147,7 @@
     const selectedRole = relationSelect.value;
 
     if (selectedRole === "OWNER" && houseSelect.value) {
-        if (tenantSelect) {
+      if (tenantSelect) {
         tenantSelect.value = "";
         tenantSelect.disabled = true;
       }
@@ -254,6 +159,8 @@
         wasAutoFilled = true;
         return;
       }
+    } else if (tenantSelect) {
+      tenantSelect.disabled = false;
     }
 
     if (selectedRole === "TENANT" && tenantSelect && tenantSelect.value) {
@@ -267,7 +174,6 @@
       }
     }
 
-    // Clear fields once if switching away from an auto-filled Owner/Tenant (e.g., to FAMILY MEMBER)
     if (wasAutoFilled) {
       nameInput.value = "";
       cnicInput.value = "";
@@ -283,4 +189,3 @@
   }
 </script>
 {% endblock %}
-

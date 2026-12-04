@@ -1,60 +1,91 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Record Complaint{% endblock %}
 
 {% block content %}
+<div class="form-shell">
+    {{ form_header(url_for('complaints_page'), "Back to Complaints", "Record New Complaint", "Log an issue against a house. Staff assignments can be added after saving.") }}
 
-<div class="container py-5" style="max-width: 850px;">
-    <h2>Record New Complaint</h2>
-    <p class="text-muted">Record a complaint against a house. Assign an employee after saving, from the edit page.</p>
     {% if error %}
     <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
-    {% if not houses %}
-    <div class="alert alert-warning">At least one registered house is required before recording a complaint.</div>
-    {% endif %}
-    <div class="card shadow-sm mt-4">
-        <div class="card-body p-4">
-            <form method="POST" action="{{ url_for('register_complaint') }}">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">House *</label>
-                        <select name="house_id" class="form-select" required>
-                            <option value="">-- Select House --</option>
-                            {% for house in houses %}
-                            <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Category *</label>
-                        <input type="text" name="category" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.category }}" placeholder="WATER SUPPLY" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label">Issue Description *</label>
-                        <textarea name="description" class="form-control" maxlength="500" rows="3" required>{{ values.description }}</textarea>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Date Reported *</label>
-                        <input type="date" name="date_reported" class="form-control" value="{{ values.date_reported }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Status *</label>
-                        <select name="status" class="form-select" required>
-                            {% for s in ["OPEN"] %}
-                            <option value="{{ s }}" {% if values.status == s %}selected{% endif %}>{{ s }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                </div>
-                <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary" {% if not houses %}disabled{% endif %}>Save Complaint</button>
-                    <a href="{{ url_for('complaints_page') }}" class="btn btn-outline-secondary">Cancel</a>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 
+    {% if not houses %}
+    <div class="alert alert-warning">
+        {{ icon("alert-triangle") }}
+        <div>At least one registered house is required before recording a complaint.</div>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('register_complaint') }}" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("message-square-warning") }}
+                <div>
+                    <h3 class="form-section-title">Complaint Details</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="house_id" name="house_id" class="form-select" required>
+                                <option value="">-- Select House --</option>
+                                {% for house in houses %}
+                                <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="house_id">House *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="category" name="category" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.category }}" placeholder=" " required>
+                            <label for="category">Category * (e.g. WATER SUPPLY)</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <textarea id="description" name="description" class="form-control" maxlength="500" rows="3" placeholder=" " required>{{ values.description }}</textarea>
+                            <label for="description">Issue Description *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="date" id="date_reported" name="date_reported" class="form-control tnum" value="{{ values.date_reported }}" required>
+                            <label for="date_reported">Date Reported *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="status" name="status" class="form-select" required>
+                                {% for s in ["OPEN"] %}
+                                <option value="{{ s }}" {% if values.status == s %}selected{% endif %}>{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="status">Status *</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Save Complaint", url_for('complaints_page'), not houses) }}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

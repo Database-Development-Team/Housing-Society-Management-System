@@ -1,66 +1,115 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Register Employee{% endblock %}
 
 {% block content %}
+<div class="form-shell">
+    {{ form_header(url_for('employees_page'), "Back to Employees", "Register New Employee", "Enter staff details and employment terms. CNIC must be unique.") }}
 
-<div class="container py-5" style="max-width: 850px;">
-    <h2>Register New Employee</h2>
-    <p class="text-muted">Enter staff details. CNIC must be unique.</p>
     {% if error %}
     <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
-    <div class="card shadow-sm mt-4">
-        <div class="card-body p-4">
-            <form method="POST" action="{{ url_for('register_employee') }}">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">Full Name *</label>
-                        <input type="text" name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.full_name }}" required>
+
+    <form method="POST" action="{{ url_for('register_employee') }}" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("briefcase") }}
+                <div>
+                    <h3 class="form-section-title">Staff Identity</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="full_name" name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.full_name }}" placeholder=" " required>
+                            <label for="full_name">Full Name *</label>
+                        </div>
+                        <div class="field-error"></div>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Job Role *</label>
-                        <input type="text" name="job_role" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.job_role }}" required>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" maxlength="15" value="{{ values.cnic_number }}" placeholder=" " required>
+                            <label for="cnic_number">CNIC Number * (e.g. 12345-1234567-1)</label>
+                        </div>
+                        <div class="field-error"></div>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Shift Timing</label>
-                        <select name="shift_timing" class="form-select" required>
+
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <input type="text" id="contact_number" name="contact_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only" class="form-control tnum" maxlength="15" value="{{ values.contact_number }}" placeholder=" ">
+                            <label for="contact_number">Contact Number</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("sliders") }}
+                <div>
+                    <h3 class="form-section-title">Role, Shift &amp; Compensation</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="job_role" name="job_role" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.job_role }}" placeholder=" " required>
+                            <label for="job_role">Job Role *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="shift_timing" name="shift_timing" class="form-select" required>
                                 <option value="DAY" {% if values.shift_timing == "DAY" %}selected{% endif %}>DAY</option>
                                 <option value="NIGHT" {% if values.shift_timing == "NIGHT" %}selected{% endif %}>NIGHT</option>
                             </select>
+                            <label for="shift_timing">Shift Timing *</label>
+                        </div>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Monthly Salary (PKR) *</label>
-                        <input type="number" name="monthly_salary" class="form-control" min="0" max="99999999.99" step="0.01" value="{{ values.monthly_salary }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Contact Number</label>
-                        <input type="text" name="contact_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only" class="form-control" maxlength="15" value="{{ values.contact_number }}">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">CNIC Number *</label>
-                        <input type="text" name="cnic_number" class="form-control" maxlength="15" value="{{ values.cnic_number }}" placeholder="12345-1234567-1" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Hire Date</label>
-                        <input type="date" name="hire_date" class="form-control" value="{{ values.hire_date }}">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Status *</label>
-                        <select name="status" class="form-select" required>
-                            <option value="ACTIVE" {% if values.status == "ACTIVE" %}selected{% endif %}>ACTIVE</option>
-                            <option value="INACTIVE" {% if values.status == "INACTIVE" %}selected{% endif %}>INACTIVE</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary">Save Employee</button>
-                    <a href="{{ url_for('employees_page') }}" class="btn btn-outline-secondary">Cancel</a>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="number" id="monthly_salary" name="monthly_salary" class="form-control tnum" min="0" max="99999999.99" step="0.01" value="{{ values.monthly_salary }}" placeholder=" " required>
+                            <label for="monthly_salary">Monthly Salary (PKR) *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="date" id="hire_date" name="hire_date" class="form-control tnum" value="{{ values.hire_date }}">
+                            <label for="hire_date">Hire Date</label>
+                        </div>
+                    </div>
+
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <select id="status" name="status" class="form-select" required>
+                                <option value="ACTIVE" {% if values.status == "ACTIVE" %}selected{% endif %}>ACTIVE</option>
+                                <option value="INACTIVE" {% if values.status == "INACTIVE" %}selected{% endif %}>INACTIVE</option>
+                            </select>
+                            <label for="status">Status *</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Save Employee", url_for('employees_page')) }}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

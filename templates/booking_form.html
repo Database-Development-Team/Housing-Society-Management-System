@@ -1,78 +1,127 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Create Booking{% endblock %}
 
 {% block content %}
+<div class="form-shell">
+    {{ form_header(url_for('bookings_page'), "Back to Bookings", "Create Facility Booking", "Fee is calculated as hourly rate × hours booked, rounded up to the next whole hour (minimum 1 hour).") }}
 
-<div class="container py-5" style="max-width: 850px;">
-    <h2>Create Facility Booking</h2>
-    <p class="text-muted">The fee is calculated automatically: facility booking fee per hour x hours booked, rounded up to the next whole hour (minimum 1 hour). Overlapping bookings for the same facility are rejected.</p>
-    <div class="alert alert-info">Checks run in order: 1) no overlapping booking for the facility, 2) facility is active and not on maintenance, 3) booking time is within the facility's operational hours.</div>
+    <div class="alert alert-info">
+        {{ icon("info") }}
+        <div>Checks run in order: 1) no overlapping booking for the facility, 2) facility is active, 3) booking time is within operational hours.</div>
+    </div>
+
     {% if error %}
     <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
     {% if fee_info %}
-    <div class="alert alert-info">Calculated fee: {{ fee_info[0] }} PKR for {{ fee_info[1] }} hour(s).</div>
+    <div class="alert alert-info">{{ icon("calculator") }} <div>Calculated fee: <strong class="tnum">{{ fee_info[0] }} PKR</strong> for <span class="tnum">{{ fee_info[1] }}</span> hour(s).</div></div>
     {% endif %}
     {% if not facilities or not houses %}
-    <div class="alert alert-warning">At least one ACTIVE facility and one registered house are required before creating a booking.</div>
-    {% endif %}
-    <div class="card shadow-sm mt-4">
-        <div class="card-body p-4">
-            <form method="POST" action="{{ url_for('register_booking') }}">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">Facility *</label>
-                        <select name="facility_id" class="form-select" required>
-                            <option value="">-- Select Facility --</option>
-                            {% for facility in facilities %}
-                            <option value="{{ facility.facility_id }}" {% if values.facility_id == facility.facility_id|string %}selected{% endif %}>
-                                {{ facility.facility_name }} - {{ facility.booking_fee }} PKR/hour ({{ facility.status }})
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">House *</label>
-                        <select name="house_id" class="form-select" required>
-                            <option value="">-- Select House --</option>
-                            {% for house in houses %}
-                            <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Event Start *</label>
-                        <input type="datetime-local" name="event_start" class="form-control" value="{{ values.event_start }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Event End *</label>
-                        <input type="datetime-local" name="event_end" class="form-control" value="{{ values.event_end }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Payment Status *</label>
-                        <select name="payment_status" class="form-select" required>
-                            <option value="UNPAID" {% if values.payment_status == "UNPAID" %}selected{% endif %}>UNPAID</option>
-                            <option value="PAID" {% if values.payment_status == "PAID" %}selected{% endif %}>PAID</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Booking Status *</label>
-                        <select name="booking_status" class="form-select" required>
-                            {% for s in ["PENDING", "APPROVED", "CANCELLED", "COMPLETED"] %}
-                            <option value="{{ s }}" {% if values.booking_status == s %}selected{% endif %}>{{ s }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                </div>
-                <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary" {% if not facilities or not houses %}disabled{% endif %}>Save Booking</button>
-                    <a href="{{ url_for('bookings_page') }}" class="btn btn-outline-secondary">Cancel</a>
-                </div>
-            </form>
-        </div>
+    <div class="alert alert-warning">
+        {{ icon("alert-triangle") }}
+        <div>At least one ACTIVE facility and one registered house are required before creating a booking.</div>
     </div>
-</div>
+    {% endif %}
 
+    <form method="POST" action="{{ url_for('register_booking') }}" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("calendar-check") }}
+                <div>
+                    <h3 class="form-section-title">Facility &amp; House</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="facility_id" name="facility_id" class="form-select" required>
+                                <option value="">-- Select Facility --</option>
+                                {% for facility in facilities %}
+                                <option value="{{ facility.facility_id }}" {% if values.facility_id == facility.facility_id|string %}selected{% endif %}>
+                                    {{ facility.facility_name }} - {{ facility.booking_fee }} PKR/hour ({{ facility.status }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <label for="facility_id">Facility *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="house_id" name="house_id" class="form-select" required>
+                                <option value="">-- Select House --</option>
+                                {% for house in houses %}
+                                <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="house_id">House *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("clock") }}
+                <div>
+                    <h3 class="form-section-title">Schedule &amp; Status</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="datetime-local" id="event_start" name="event_start" class="form-control tnum" value="{{ values.event_start }}" required>
+                            <label for="event_start">Event Start *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="datetime-local" id="event_end" name="event_end" class="form-control tnum" value="{{ values.event_end }}" required>
+                            <label for="event_end">Event End *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="payment_status" name="payment_status" class="form-select" required>
+                                <option value="UNPAID" {% if values.payment_status == "UNPAID" %}selected{% endif %}>UNPAID</option>
+                                <option value="PAID" {% if values.payment_status == "PAID" %}selected{% endif %}>PAID</option>
+                            </select>
+                            <label for="payment_status">Payment Status *</label>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="booking_status" name="booking_status" class="form-select" required>
+                                {% for s in ["PENDING", "APPROVED", "CANCELLED", "COMPLETED"] %}
+                                <option value="{{ s }}" {% if values.booking_status == s %}selected{% endif %}>{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="booking_status">Booking Status *</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Save Booking", url_for('bookings_page'), not facilities or not houses) }}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

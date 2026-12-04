@@ -1,80 +1,127 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Edit Maintenance Bill{% endblock %}
 
 {% block content %}
+<div class="form-shell">
+    {{ form_header(url_for('bills_page'), "Back to Bills", "Edit Bill #" ~ bill_id, "To record a payment, switch status to PAID and enter the payment date and method.") }}
 
-<div class="container py-5" style="max-width: 850px;">
-    <h2>Edit Bill #{{ bill_id }}</h2>
-    <p class="text-muted">To record a payment, change the status to PAID and fill in the payment date and method.</p>
     {% if error %}
     <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
-    <div class="card shadow-sm mt-4">
-        <div class="card-body p-4">
-            <form method="POST">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">House *</label>
-                        <select name="house_id" class="form-select" required>
-                            <option value="">-- Select House --</option>
-                            {% for house in houses %}
-                            <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Issued By (Employee) *</label>
-                        <select name="employee_id" class="form-select" required>
-                            <option value="">-- Select Employee --</option>
-                            {% for employee in employees %}
-                            <option value="{{ employee.id }}" {% if values.employee_id == employee.id|string %}selected{% endif %}>{{ employee.name }} ({{ employee.role }})</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Billing Month *</label>
-                        <input type="month" name="billing_month" class="form-control" value="{{ values.billing_month }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Total Amount (PKR) — auto-calculated</label>
-                        <input type="text" name="total_amount" class="form-control" value="{{ values.total_amount }}" readonly>
-                        <div class="form-text">Auto-calculated: house size &times; {{ fee_per_marla }} PKR per marla. Amount is set when you save.</div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Due Date — automatic</label>
-                        <input type="date" name="due_date" class="form-control" value="{{ values.due_date }}" readonly>
-                        <div class="form-text">Due on the 15th of the billing month.</div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Payment Status *</label>
-                        <select name="payment_status" class="form-select" required>
-                            <option value="UNPAID" {% if values.payment_status == "UNPAID" %}selected{% endif %}>UNPAID</option>
-                            <option value="PAID" {% if values.payment_status == "PAID" %}selected{% endif %}>PAID</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Payment Date (required if PAID)</label>
-                        <input type="date" name="payment_date" class="form-control" value="{{ values.payment_date }}">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Payment Method (required if PAID)</label>
-                        <select name="payment_method" class="form-select">
-                            <option value="">-- Select Method --</option>
-                            {% for method in ["CASH", "BANK_TRANSFER", "CARD", "ONLINE"] %}
-                            <option value="{{ method }}" {% if values.payment_method == method %}selected{% endif %}>{{ method }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                </div>
-                <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary">Update Bill</button>
-                    <a href="{{ url_for('bills_page') }}" class="btn btn-outline-secondary">Cancel</a>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 
+    <form method="POST" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("receipt") }}
+                <div>
+                    <h3 class="form-section-title">Bill Assignment</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="house_id" name="house_id" class="form-select" required>
+                                <option value="">-- Select House --</option>
+                                {% for house in houses %}
+                                <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="house_id">House *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="employee_id" name="employee_id" class="form-select" required>
+                                <option value="">-- Select Employee --</option>
+                                {% for employee in employees %}
+                                <option value="{{ employee.id }}" {% if values.employee_id == employee.id|string %}selected{% endif %}>{{ employee.name }} ({{ employee.role }})</option>
+                                {% endfor %}
+                            </select>
+                            <label for="employee_id">Issued By (Employee) *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="month" id="billing_month" name="billing_month" class="form-control tnum" value="{{ values.billing_month }}" required>
+                            <label for="billing_month">Billing Month *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="date" id="due_date" name="due_date" class="form-control tnum" value="{{ values.due_date }}" readonly>
+                            <label for="due_date">Due Date (Automatic)</label>
+                        </div>
+                        <div class="field-hint">Due on the 15th of the billing month.</div>
+                    </div>
+
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <input type="text" id="total_amount" name="total_amount" class="form-control tnum" value="{{ values.total_amount }}" placeholder=" " readonly>
+                            <label for="total_amount">Total Amount (PKR) — Auto-Calculated</label>
+                        </div>
+                        <div class="field-hint">Calculated as house size &times; {{ fee_per_marla }} PKR per marla upon saving.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("credit-card") }}
+                <div>
+                    <h3 class="form-section-title">Payment Information</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="payment_status" name="payment_status" class="form-select" required>
+                                <option value="UNPAID" {% if values.payment_status == "UNPAID" %}selected{% endif %}>UNPAID</option>
+                                <option value="PAID" {% if values.payment_status == "PAID" %}selected{% endif %}>PAID</option>
+                            </select>
+                            <label for="payment_status">Payment Status *</label>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="date" id="payment_date" name="payment_date" class="form-control tnum" value="{{ values.payment_date }}">
+                            <label for="payment_date">Payment Date (required if PAID)</label>
+                        </div>
+                    </div>
+
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <select id="payment_method" name="payment_method" class="form-select">
+                                <option value="">-- Select Method --</option>
+                                {% for method in ["CASH", "BANK_TRANSFER", "CARD", "ONLINE"] %}
+                                <option value="{{ method }}" {% if values.payment_method == method %}selected{% endif %}>{{ method }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="payment_method">Payment Method (required if PAID)</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Update Bill", url_for('bills_page'), False, "Updating...") }}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

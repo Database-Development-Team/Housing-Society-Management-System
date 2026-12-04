@@ -1,64 +1,116 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Register Visitor{% endblock %}
 
 {% block content %}
+<div class="form-shell">
+    {{ form_header(url_for('visitors_page'), "Back to Visitors", "Register New Visitor", "Log visitor details and the house being visited. Entry time defaults to now.") }}
 
-<div class="container py-5" style="max-width: 850px;">
-    <h2>Register New Visitor</h2>
-    <p class="text-muted">Enter visitor details and the house being visited. Entry time defaults to now.</p>
     {% if error %}
     <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
-    {% if not houses %}
-    <div class="alert alert-warning">At least one registered house is required before recording a visitor.</div>
-    {% endif %}
-    <div class="card shadow-sm mt-4">
-        <div class="card-body p-4">
-            <form method="POST" action="{{ url_for('register_visitor') }}">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">Visitor Name *</label>
-                        <input type="text" name="visitor_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.visitor_name }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">CNIC Number</label>
-                        <input type="text" name="cnic_number" class="form-control" maxlength="15" value="{{ values.cnic_number }}" placeholder="12345-1234567-1">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Vehicle Registration</label>
-                        <input type="text" name="vehicle_registration" class="form-control" maxlength="20" value="{{ values.vehicle_registration }}">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">House Being Visited *</label>
-                        <select name="house_id" class="form-select" required>
-                            <option value="">-- Select House --</option>
-                            {% for house in houses %}
-                            <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Entry Time *</label>
-                        <input type="datetime-local" name="entry_time" class="form-control" value="{{ values.entry_time }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Exit Time (leave blank if still inside)</label>
-                        <input type="datetime-local" name="exit_time" class="form-control" value="{{ values.exit_time }}">
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label">Purpose of Visit *</label>
-                        <input type="text" name="purpose_of_visit" class="form-control" maxlength="150" value="{{ values.purpose_of_visit }}" required>
-                    </div>
-                </div>
-                <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary" {% if not houses %}disabled{% endif %}>Save Visitor</button>
-                    <a href="{{ url_for('visitors_page') }}" class="btn btn-outline-secondary">Cancel</a>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 
+    {% if not houses %}
+    <div class="alert alert-warning">
+        {{ icon("alert-triangle") }}
+        <div>At least one registered house is required before recording a visitor.</div>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('register_visitor') }}" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("shield-check") }}
+                <div>
+                    <h3 class="form-section-title">Visitor Identity</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="visitor_name" name="visitor_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.visitor_name }}" placeholder=" " required>
+                            <label for="visitor_name">Visitor Name *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" maxlength="15" value="{{ values.cnic_number }}" placeholder=" ">
+                            <label for="cnic_number">CNIC Number (e.g. 12345-1234567-1)</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="vehicle_registration" name="vehicle_registration" class="form-control" maxlength="20" value="{{ values.vehicle_registration }}" placeholder=" ">
+                            <label for="vehicle_registration">Vehicle Registration</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <select id="house_id" name="house_id" class="form-select" required>
+                                <option value="">-- Select House --</option>
+                                {% for house in houses %}
+                                <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="house_id">House Being Visited *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("clock") }}
+                <div>
+                    <h3 class="form-section-title">Visit Timing &amp; Purpose</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="datetime-local" id="entry_time" name="entry_time" class="form-control tnum" value="{{ values.entry_time }}" required>
+                            <label for="entry_time">Entry Time *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="datetime-local" id="exit_time" name="exit_time" class="form-control tnum" value="{{ values.exit_time }}">
+                            <label for="exit_time">Exit Time (leave blank if still inside)</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <input type="text" id="purpose_of_visit" name="purpose_of_visit" class="form-control" maxlength="150" value="{{ values.purpose_of_visit }}" placeholder=" " required>
+                            <label for="purpose_of_visit">Purpose of Visit *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Save Visitor", url_for('visitors_page'), not houses) }}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

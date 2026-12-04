@@ -1,146 +1,106 @@
-
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Edit Resident{% endblock %}
 
 {% block content %}
-
-<div class="container py-5" style="max-width: 800px;">
-
-    <h2>Edit Resident #{{ resident_id }}</h2>
-    <p class="text-muted">
-        Update resident details and record a move-out date.
-    </p>
+<div class="form-shell">
+    {{ form_header(url_for('residents_page'), "Back to Residents", "Edit Resident #" ~ resident_id, "Update resident contact details or record a move-out date.") }}
 
     {% if error %}
-    <div class="alert alert-danger" role="alert">
-        {{ error }}
-    </div>
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
 
-    <div class="card shadow-sm">
-        <div class="card-body p-4">
+    <form method="POST" action="{{ url_for('edit_resident', resident_id=resident_id) }}" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
-            <form method="POST"
-                  action="{{ url_for('edit_resident',
-                                    resident_id=resident_id) }}">
-
-                <input type="hidden"
-                       name="_csrf_token"
-                       value="{{ csrf_token }}">
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-                        <label class="form-label">Full Name</label>
-
-                        <input type="text"
-                               name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only"
-                               class="form-control"
-                               maxlength="100"
-                               value="{{ values.full_name }}"
-                               {% if not editable_identity %}readonly{% endif %}
-                               required>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">CNIC Number</label>
-
-                        <input type="text"
-                               name="cnic_number"
-                               class="form-control"
-                               maxlength="15"
-                               value="{{ values.cnic_number }}"
-                               {% if not editable_identity %}readonly{% endif %}>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">Contact Number</label>
-
-                        <input type="tel"
-                               name="contact_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only"
-                               class="form-control"
-                               maxlength="15"
-                               value="{{ values.contact_number }}">
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">
-                            Relation Type (Read Only)
-                        </label>
-
-                        <input type="text"
-                               class="form-control"
-                               value="{{ resident.relation_type }}"
-                               readonly>
-                    </div>
-
-                    <div class="col-12">
-                        <label class="form-label">
-                            Assigned House (Read Only)
-                        </label>
-
-                        <input type="text"
-                               class="form-control"
-                               value="{{ resident.house_label }}"
-                               readonly>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">
-                            Move-in Date (Read Only)
-                        </label>
-
-                        <input type="date"
-                               class="form-control"
-                               value="{{ resident.move_in_date }}"
-                               readonly>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">
-                            Move-out Date
-                        </label>
-
-                        <input type="date"
-                               name="move_out_date"
-                               class="form-control"
-                               min="{{ resident.move_in_date }}"
-                               max="{{ today }}"
-                               value="{{ values.move_out_date }}"
-                               {% if resident.move_out_date %}readonly{% endif %}>
-                    </div>
-
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("users") }}
+                <div>
+                    <h3 class="form-section-title">Resident Identity</h3>
                 </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="full_name" name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.full_name }}" placeholder=" " {% if not editable_identity %}readonly{% endif %} required>
+                            <label for="full_name">Full Name *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
 
-                <div class="alert alert-info mt-4">
-                    OWNER and TENANT identities are managed through
-                    their linked records.
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" maxlength="15" value="{{ values.cnic_number }}" placeholder=" " {% if not editable_identity %}readonly{% endif %}>
+                            <label for="cnic_number">CNIC Number</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
 
-                    To transfer a resident to another house, record
-                    their move-out and create a new residency record.
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="tel" id="contact_number" name="contact_number" data-digits="1" inputmode="numeric" pattern="[0-9]+" title="Digits only" class="form-control tnum" maxlength="15" value="{{ values.contact_number }}" placeholder=" ">
+                            <label for="contact_number">Contact Number</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
 
-                    A recorded move-out date cannot be changed here.
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="relation_readonly" class="form-control" value="{{ resident.relation_type }}" placeholder=" " readonly>
+                            <label for="relation_readonly">Relation Type (Read Only)</label>
+                        </div>
+                    </div>
                 </div>
-
-                <div class="d-flex gap-2">
-
-                    <button type="submit"
-                            class="btn btn-primary">
-                        Update Resident
-                    </button>
-
-                    <a href="{{ url_for('residents_page') }}"
-                       class="btn btn-outline-secondary">
-                        Cancel
-                    </a>
-
-                </div>
-
-            </form>
-
+            </div>
         </div>
-    </div>
-</div>
 
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("home") }}
+                <div>
+                    <h3 class="form-section-title">Residency Timeline</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <input type="text" id="house_readonly" class="form-control" value="{{ resident.house_label }}" placeholder=" " readonly>
+                            <label for="house_readonly">Assigned House (Read Only)</label>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="date" id="move_in_readonly" class="form-control tnum" value="{{ resident.move_in_date }}" readonly>
+                            <label for="move_in_readonly">Move-in Date (Read Only)</label>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="date" id="move_out_date" name="move_out_date" class="form-control tnum" min="{{ resident.move_in_date }}" max="{{ today }}" value="{{ values.move_out_date }}" {% if resident.move_out_date %}readonly{% endif %}>
+                            <label for="move_out_date">Move-out Date</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info mt-4 mb-0">
+                    {{ icon("info") }}
+                    <div>OWNER and TENANT identities are managed through their linked records. A recorded move-out date cannot be changed here.</div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Update Resident", url_for('residents_page'), False, "Updating...") }}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

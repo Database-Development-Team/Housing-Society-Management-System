@@ -1,61 +1,106 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, form_header, form_actions %}
 
 {% block title %}Register Facility{% endblock %}
 
 {% block content %}
+<div class="form-shell">
+    {{ form_header(url_for('facilities_page'), "Back to Facilities", "Register New Facility", "Configure facility capacity, operating hours, and hourly booking fee.") }}
 
-<div class="container py-5" style="max-width: 850px;">
-    <h2>Register New Facility</h2>
-    <p class="text-muted">Enter facility details and its booking fee per hour.</p>
     {% if error %}
     <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
-    <div class="card shadow-sm mt-4">
-        <div class="card-body p-4">
-            <form method="POST" action="{{ url_for('register_facility') }}">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">Facility Name *</label>
-                        <input type="text" name="facility_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.facility_name }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Location Block *</label>
-                        <input type="text" name="location_block" class="form-control" maxlength="50" value="{{ values.location_block }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Maximum Capacity *</label>
-                        <input type="number" name="max_capacity" class="form-control" min="1" value="{{ values.max_capacity }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Booking Fee per Hour (PKR) *</label>
-                        <input type="number" name="booking_fee" class="form-control" min="0" max="99999999.99" step="0.01" value="{{ values.booking_fee }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label for="opening_time">Opening time</label>
-                        <input type="time" id="opening_time" name="opening_time"
-                        value="{{ values.opening_time }}" min="00:00" max="23:59" class="form-control" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label for="closing_time">Closing time</label>
-                        <input type="time" id="closing_time" name="closing_time"
-                        value="{{ values.closing_time }}" min="00:00" max="23:59" class="form-control" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Operational Status *</label>
-                        <select name="status" class="form-select" required>
-                            <option value="ACTIVE" {% if values.status == "ACTIVE" %}selected{% endif %}>ACTIVE</option>
-                            <option value="INACTIVE" {% if values.status == "INACTIVE" %}selected{% endif %}>INACTIVE</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary">Save Facility</button>
-                    <a href="{{ url_for('facilities_page') }}" class="btn btn-outline-secondary">Cancel</a>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 
+    <form method="POST" action="{{ url_for('register_facility') }}" data-enhanced-form data-track-dirty>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("building") }}
+                <div>
+                    <h3 class="form-section-title">Facility Details</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="facility_name" name="facility_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.facility_name }}" placeholder=" " required>
+                            <label for="facility_name">Facility Name *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="text" id="location_block" name="location_block" class="form-control" maxlength="50" value="{{ values.location_block }}" placeholder=" " required>
+                            <label for="location_block">Location Block *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="number" id="max_capacity" name="max_capacity" class="form-control tnum" min="1" value="{{ values.max_capacity }}" placeholder=" " required>
+                            <label for="max_capacity">Maximum Capacity *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="number" id="booking_fee" name="booking_fee" class="form-control tnum" min="0" max="99999999.99" step="0.01" value="{{ values.booking_fee }}" placeholder=" " required>
+                            <label for="booking_fee">Booking Fee per Hour (PKR) *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section-card">
+            <div class="form-section-head">
+                {{ icon("clock") }}
+                <div>
+                    <h3 class="form-section-title">Schedule &amp; Availability</h3>
+                </div>
+            </div>
+            <div class="form-section-body">
+                <div class="form-grid">
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="time" id="opening_time" name="opening_time" value="{{ values.opening_time }}" min="00:00" max="23:59" class="form-control tnum" required>
+                            <label for="opening_time">Opening Time *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-float">
+                            <input type="time" id="closing_time" name="closing_time" value="{{ values.closing_time }}" min="00:00" max="23:59" class="form-control tnum" required>
+                            <label for="closing_time">Closing Time *</label>
+                        </div>
+                        <div class="field-error"></div>
+                    </div>
+
+                    <div class="field-group form-col-full">
+                        <div class="field-float">
+                            <select id="status" name="status" class="form-select" required>
+                                <option value="ACTIVE" {% if values.status == "ACTIVE" %}selected{% endif %}>ACTIVE</option>
+                                <option value="INACTIVE" {% if values.status == "INACTIVE" %}selected{% endif %}>INACTIVE</option>
+                            </select>
+                            <label for="status">Operational Status *</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{ form_actions("Save Facility", url_for('facilities_page')) }}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
 {% endblock %}

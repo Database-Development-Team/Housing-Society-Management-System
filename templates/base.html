@@ -9,6 +9,7 @@
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <link href="{{ url_for('static', filename='css/tokens.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/forms.css') }}" rel="stylesheet">
     {% block head_extra %}{% endblock %}
 </head>
 
@@ -231,10 +232,25 @@
 </div>
 
 <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+<div id="confirm-modal" class="modal-backdrop-custom" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-hidden="true">
+    <div class="modal-card">
+        <div class="modal-head">
+            <span id="confirm-modal-badge" class="modal-badge">{{ icon("alert-triangle") }}</span>
+            <h3 id="confirm-modal-title" class="modal-title">Confirm Action</h3>
+        </div>
+        <p id="confirm-modal-message" class="modal-body-text">Are you sure you want to continue?</p>
+        <div class="modal-foot">
+            <button type="button" id="confirm-modal-cancel" class="btn btn-secondary">Cancel</button>
+            <button type="button" id="confirm-modal-accept" class="btn btn-danger">Confirm</button>
+        </div>
+    </div>
+</div>
 {% block modals %}{% endblock %}
 
 <script src="{{ url_for('static', filename='vendor/lucide.min.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/shell.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/feedback.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
