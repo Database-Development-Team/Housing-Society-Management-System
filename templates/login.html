@@ -48,32 +48,24 @@
             <button type="submit" class="btn btn-primary w-100 login-btn">Log In <i class="bi bi-arrow-right"></i></button>
         </form>
         <div class="login-demo">
-            <h6>Try a demo account &mdash; tap to fill in</h6>
+            <h6>Quick select role</h6>
             <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-sm btn-outline-primary demo-fill" data-username="admin" data-password="Admin123"><i class="bi bi-shield-lock"></i> Admin</button>
-                <button type="button" class="btn btn-sm btn-outline-success demo-fill" data-username="security" data-password="Guard123"><i class="bi bi-person-check"></i> Guard</button>
-                <button type="button" class="btn btn-sm btn-outline-warning demo-fill" data-username="staff" data-password="Staff123"><i class="bi bi-tools"></i> Staff</button>
+                <button type="button" class="btn btn-sm btn-outline-primary role-fill" data-username="admin"><i class="bi bi-shield-lock"></i> Admin</button>
+                <button type="button" class="btn btn-sm btn-outline-success role-fill" data-username="security"><i class="bi bi-person-check"></i> Guard</button>
+                <button type="button" class="btn btn-sm btn-outline-warning role-fill" data-username="staff"><i class="bi bi-tools"></i> Staff</button>
             </div>
-            <table class="table table-sm mb-0 mt-3">
-                <thead><tr><th>Username</th><th>Password</th><th>Role</th></tr></thead>
-                <tbody>
-                    <tr><td>admin</td><td>Admin123</td><td>ADMIN &mdash; everything</td></tr>
-                    <tr><td>security</td><td>Guard123</td><td>SECURITY &mdash; visitors, view residents &amp; vehicles</td></tr>
-                    <tr><td>staff</td><td>Staff123</td><td>STAFF &mdash; complaints, bookings, bills</td></tr>
-                </tbody>
-            </table>
-            <p class="text-muted mt-2 mb-0">Demo accounts for this assignment. Change the passwords before any real use.</p>
         </div>
         <p class="login-foot">&copy; 2026 Housing Society Management System. All rights reserved.</p>
     </div>
 </div>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    document.querySelectorAll(".demo-fill").forEach(function (btn) {
+    document.querySelectorAll(".role-fill").forEach(function (btn) {
         btn.addEventListener("click", function () {
             document.getElementById("username").value = btn.dataset.username;
-            document.getElementById("password").value = btn.dataset.password;
-            document.getElementById("password").focus();
+            var pwField = document.getElementById("password");
+            pwField.value = "";
+            pwField.focus();
         });
     });
     var toggle = document.getElementById("toggle-password");
