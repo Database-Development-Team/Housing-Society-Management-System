@@ -6,6 +6,10 @@
 # Python virtual environment
 .venv/
 venv/
+env/
+
+# Flask instance folder
+instance/
 
 # Environment variables and passwords
 .env
