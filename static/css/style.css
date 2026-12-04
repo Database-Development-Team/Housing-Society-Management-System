@@ -349,6 +349,7 @@ form .form-label { font-weight: 600; color: var(--navy-800); font-size: .88rem; 
 
 /* ---------- Topbar user / logout ---------- */
 .topbar-user {
+    margin-left: auto;
     font-weight: 600;
     font-size: .88rem;
     color: var(--navy-800);
