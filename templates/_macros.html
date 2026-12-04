@@ -1,0 +1,50 @@
+{# Reusable Jinja macros for HSMS UI #}
+
+{% macro icon(name, cls="") -%}
+<i data-lucide="{{ name }}" class="icon {{ cls }}" aria-hidden="true"></i>
+{%- endmacro %}
+
+{% macro avatar(name, size="") -%}
+{%- set clean = (name or "U") | trim -%}
+{%- set parts = clean.split() -%}
+{%- if parts | length >= 2 -%}
+    {%- set initials = (parts[0][0] ~ parts[-1][0]) | upper -%}
+{%- else -%}
+    {%- set initials = clean[:2] | upper -%}
+{%- endif -%}
+{%- set palette_idx = (clean | length + (clean[0] | default('A') | lower | first | length)) % 6 -%}
+{%- set code = (clean | first | default('A')) -%}
+{%- set idx = (clean | length) % 6 -%}
+<span class="avatar {{ size }} av-{{ idx }}" aria-hidden="true">{{ initials }}</span>
+{%- endmacro %}
+
+{% macro status_pill(status) -%}
+{%- set s = (status or "") | trim | upper -%}
+{%- set cls = {
+    "OPEN": "st-red", "IN_PROGRESS": "st-amber", "RESOLVED": "st-green", "CLOSED": "st-grey",
+    "PENDING": "st-amber", "ACTIVE": "st-green", "EXPIRED": "st-grey", "TERMINATED": "st-red",
+    "VERIFIED": "st-green", "REJECTED": "st-red",
+    "PAID": "st-green", "UNPAID": "st-amber",
+    "VACANT": "st-grey", "OWNER-OCCUPIED": "st-blue", "TENANT-OCCUPIED": "st-green",
+    "COMPLETED": "st-green", "UNDER_CONSTRUCTION": "st-amber", "RENOVATING": "st-violet",
+    "APPROVED": "st-green", "CANCELLED": "st-red",
+    "ASSIGNED": "st-blue", "INACTIVE": "st-grey"
+}.get(s, "st-grey") -%}
+<span class="status-pill {{ cls }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro empty_state(title, message, cta_url=None, cta_label=None) -%}
+<div class="empty-state">
+    <svg class="empty-illustration" width="120" height="88" viewBox="0 0 120 88" fill="none" aria-hidden="true">
+        <rect x="18" y="16" width="84" height="58" rx="10" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <path d="M32 34h56M32 45h38M32 56h24" stroke="currentColor" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="88" cy="54" r="14" fill="var(--accent-subtle)" stroke="var(--accent)" stroke-width="1.5"/>
+        <path d="M88 48v12M82 54h12" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round"/>
+    </svg>
+    <h4 class="empty-title">{{ title }}</h4>
+    <p class="empty-desc">{{ message }}</p>
+    {% if cta_url and cta_label %}
+    <a href="{{ cta_url }}" class="btn btn-primary btn-sm">{{ icon("plus", "icon-sm") }} {{ cta_label }}</a>
+    {% endif %}
+</div>
+{%- endmacro %}

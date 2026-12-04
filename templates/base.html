@@ -1,3 +1,4 @@
+{% from "_macros.html" import icon, avatar %}
 <!DOCTYPE html>
 <html lang="en">
 
@@ -5,106 +6,219 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HSMS | {% block title %}Management System{% endblock %}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <link href="{{ url_for('static', filename='css/tokens.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+    {% block head_extra %}{% endblock %}
 </head>
 
 <body>
 <div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
     <!-- Sidebar navigation -->
-    <aside class="sidebar">
-        <a href="{{ url_for('home') }}" class="brand">
-            <span class="brand-mark"><i class="bi bi-buildings"></i></span>
-            <span>
-                <span class="brand-name">Housing Society</span><br>
-                <span class="brand-sub">Management System</span>
+    <aside class="sidebar" id="app-sidebar" aria-label="Primary navigation">
+        <a href="{{ url_for('home') }}" class="sidebar-brand">
+            <span class="brand-mark">{{ icon("building-2", "icon-lg") }}</span>
+            <span class="brand-text">
+                <span class="brand-name">Housing Society</span>
+                <span class="brand-sub">Management</span>
             </span>
         </a>
 
-        <div class="nav-section">Overview</div>
-        <a href="{{ url_for('home') }}" class="nav-link-custom {% if request.endpoint == 'home' %}active{% endif %}">
-            <i class="bi bi-grid-1x2-fill"></i> Dashboard
-        </a>
-        {% if can_access("settings", "full") %}
-        <a href="{{ url_for('settings_page') }}" class="nav-link-custom {% if request.endpoint == 'settings_page' %}active{% endif %}">
-            <i class="bi bi-gear"></i> Settings
-        </a>
-        {% endif %}
+        <nav class="sidebar-nav">
+            <div class="nav-section">Overview</div>
+            <a href="{{ url_for('home') }}"
+               class="nav-item {% if request.endpoint == 'home' %}active{% endif %}"
+               data-tooltip="Dashboard">
+                {{ icon("layout-dashboard") }}
+                <span class="nav-label">Dashboard</span>
+            </a>
+            {% if can_access("settings", "full") %}
+            <a href="{{ url_for('settings_page') }}"
+               class="nav-item {% if request.endpoint == 'settings_page' %}active{% endif %}"
+               data-tooltip="Settings">
+                {{ icon("settings") }}
+                <span class="nav-label">Settings</span>
+            </a>
+            {% endif %}
 
-        <div class="nav-section">Residents &amp; Property</div>
-        {% if can_access("owners") %}<a href="{{ url_for('owners_page') }}" class="nav-link-custom {% if request.endpoint in ['owners_page', 'register_owner', 'edit_owner', 'delete_owner'] %}active{% endif %}">
-            <i class="bi bi-person-badge"></i> Owners
-        </a>{% endif %}
-        {% if can_access("houses") %}<a href="{{ url_for('houses_page') }}" class="nav-link-custom {% if request.endpoint in ['houses_page', 'register_house', 'edit_house', 'delete_house'] %}active{% endif %}">
-            <i class="bi bi-house-door"></i> Houses
-        </a>{% endif %}
-        {% if can_access("residents") %}<a href="{{ url_for('residents_page') }}" class="nav-link-custom {% if request.endpoint in ['residents_page', 'register_resident', 'edit_resident', 'delete_resident'] %}active{% endif %}">
-            <i class="bi bi-people"></i> Residents
-        </a>{% endif %}
-        {% if can_access("tenants") %}<a href="{{ url_for('tenants_page') }}" class="nav-link-custom {% if request.endpoint in ['tenants_page', 'register_tenant', 'edit_tenant', 'delete_tenant'] %}active{% endif %}">
-            <i class="bi bi-person-vcard"></i> Tenants
-        </a>{% endif %}
-        {% if can_access("leases") %}<a href="{{ url_for('leases_page') }}" class="nav-link-custom {% if request.endpoint in ['leases_page', 'register_lease', 'edit_lease', 'delete_lease'] %}active{% endif %}">
-            <i class="bi bi-file-earmark-text"></i> Leases
-        </a>{% endif %}
+            <div class="nav-section">Residents &amp; Property</div>
+            {% if can_access("owners") %}
+            <a href="{{ url_for('owners_page') }}"
+               class="nav-item {% if request.endpoint in ['owners_page', 'register_owner', 'edit_owner', 'delete_owner'] %}active{% endif %}"
+               data-tooltip="Owners">
+                {{ icon("user-check") }}
+                <span class="nav-label">Owners</span>
+            </a>
+            {% endif %}
+            {% if can_access("houses") %}
+            <a href="{{ url_for('houses_page') }}"
+               class="nav-item {% if request.endpoint in ['houses_page', 'register_house', 'edit_house', 'delete_house'] %}active{% endif %}"
+               data-tooltip="Houses">
+                {{ icon("home") }}
+                <span class="nav-label">Houses</span>
+            </a>
+            {% endif %}
+            {% if can_access("residents") %}
+            <a href="{{ url_for('residents_page') }}"
+               class="nav-item {% if request.endpoint in ['residents_page', 'register_resident', 'edit_resident', 'delete_resident'] %}active{% endif %}"
+               data-tooltip="Residents">
+                {{ icon("users") }}
+                <span class="nav-label">Residents</span>
+            </a>
+            {% endif %}
+            {% if can_access("tenants") %}
+            <a href="{{ url_for('tenants_page') }}"
+               class="nav-item {% if request.endpoint in ['tenants_page', 'register_tenant', 'edit_tenant', 'delete_tenant'] %}active{% endif %}"
+               data-tooltip="Tenants">
+                {{ icon("contact") }}
+                <span class="nav-label">Tenants</span>
+            </a>
+            {% endif %}
+            {% if can_access("leases") %}
+            <a href="{{ url_for('leases_page') }}"
+               class="nav-item {% if request.endpoint in ['leases_page', 'register_lease', 'edit_lease', 'delete_lease'] %}active{% endif %}"
+               data-tooltip="Leases">
+                {{ icon("file-text") }}
+                <span class="nav-label">Leases</span>
+            </a>
+            {% endif %}
 
-        <div class="nav-section">Security</div>
-        {% if can_access("visitors") %}<a href="{{ url_for('visitors_page') }}" class="nav-link-custom {% if request.endpoint in ['visitors_page', 'register_visitor', 'edit_visitor', 'delete_visitor'] %}active{% endif %}">
-            <i class="bi bi-person-check"></i> Visitors
-        </a>{% endif %}
-        {% if can_access("vehicles") %}<a href="{{ url_for('vehicles_page') }}" class="nav-link-custom {% if request.endpoint in ['vehicles_page', 'register_vehicle', 'edit_vehicle', 'delete_vehicle'] %}active{% endif %}">
-            <i class="bi bi-car-front"></i> Vehicles
-        </a>{% endif %}
+            <div class="nav-section">Security</div>
+            {% if can_access("visitors") %}
+            <a href="{{ url_for('visitors_page') }}"
+               class="nav-item {% if request.endpoint in ['visitors_page', 'register_visitor', 'edit_visitor', 'delete_visitor'] %}active{% endif %}"
+               data-tooltip="Visitors">
+                {{ icon("shield-check") }}
+                <span class="nav-label">Visitors</span>
+            </a>
+            {% endif %}
+            {% if can_access("vehicles") %}
+            <a href="{{ url_for('vehicles_page') }}"
+               class="nav-item {% if request.endpoint in ['vehicles_page', 'register_vehicle', 'edit_vehicle', 'delete_vehicle'] %}active{% endif %}"
+               data-tooltip="Vehicles">
+                {{ icon("car") }}
+                <span class="nav-label">Vehicles</span>
+            </a>
+            {% endif %}
 
-        {% if can_access("employees") or can_access("facilities") %}<div class="nav-section">Staff &amp; Facilities</div>{% endif %}
-        {% if can_access("employees") %}<a href="{{ url_for('employees_page') }}" class="nav-link-custom {% if request.endpoint in ['employees_page', 'register_employee', 'edit_employee', 'delete_employee'] %}active{% endif %}">
-            <i class="bi bi-briefcase"></i> Employees
-        </a>{% endif %}
-        {% if can_access("facilities") %}<a href="{{ url_for('facilities_page') }}" class="nav-link-custom {% if request.endpoint in ['facilities_page', 'register_facility', 'edit_facility', 'delete_facility'] %}active{% endif %}">
-            <i class="bi bi-building"></i> Facilities
-        </a>{% endif %}
+            {% if can_access("employees") or can_access("facilities") %}
+            <div class="nav-section">Staff &amp; Facilities</div>
+            {% endif %}
+            {% if can_access("employees") %}
+            <a href="{{ url_for('employees_page') }}"
+               class="nav-item {% if request.endpoint in ['employees_page', 'register_employee', 'edit_employee', 'delete_employee'] %}active{% endif %}"
+               data-tooltip="Employees">
+                {{ icon("briefcase") }}
+                <span class="nav-label">Employees</span>
+            </a>
+            {% endif %}
+            {% if can_access("facilities") %}
+            <a href="{{ url_for('facilities_page') }}"
+               class="nav-item {% if request.endpoint in ['facilities_page', 'register_facility', 'edit_facility', 'delete_facility'] %}active{% endif %}"
+               data-tooltip="Facilities">
+                {{ icon("building") }}
+                <span class="nav-label">Facilities</span>
+            </a>
+            {% endif %}
 
-        {% if can_access("bills") or can_access("complaints") or can_access("bookings") or can_access("expenses") %}<div class="nav-section">Finance &amp; Community</div>{% endif %}
-        {% if can_access("bills") %}<a href="{{ url_for('bills_page') }}" class="nav-link-custom {% if request.endpoint in ['bills_page', 'register_bill', 'edit_bill', 'delete_bill'] %}active{% endif %}">
-            <i class="bi bi-receipt"></i> Bills
-        </a>{% endif %}
-        {% if can_access("expenses") %}<a href="{{ url_for('expenses_page') }}" class="nav-link-custom {% if request.endpoint in ['expenses_page', 'register_expense', 'edit_expense', 'delete_expense'] %}active{% endif %}">
-            <i class="bi bi-cash-coin"></i> Expenses
-        </a>{% endif %}
-        {% if can_access("complaints") %}<a href="{{ url_for('complaints_page') }}" class="nav-link-custom {% if request.endpoint in ['complaints_page', 'register_complaint', 'edit_complaint', 'delete_complaint', 'assign_complaint'] %}active{% endif %}">
-            <i class="bi bi-chat-left-text"></i> Complaints
-        </a>{% endif %}
-        {% if can_access("bookings") %}<a href="{{ url_for('bookings_page') }}" class="nav-link-custom {% if request.endpoint in ['bookings_page', 'register_booking', 'edit_booking', 'delete_booking'] %}active{% endif %}">
-            <i class="bi bi-calendar-check"></i> Bookings
-        </a>{% endif %}
+            {% if can_access("bills") or can_access("complaints") or can_access("bookings") or can_access("expenses") %}
+            <div class="nav-section">Finance &amp; Community</div>
+            {% endif %}
+            {% if can_access("bills") %}
+            <a href="{{ url_for('bills_page') }}"
+               class="nav-item {% if request.endpoint in ['bills_page', 'register_bill', 'edit_bill', 'delete_bill'] %}active{% endif %}"
+               data-tooltip="Bills">
+                {{ icon("receipt") }}
+                <span class="nav-label">Bills</span>
+            </a>
+            {% endif %}
+            {% if can_access("expenses") %}
+            <a href="{{ url_for('expenses_page') }}"
+               class="nav-item {% if request.endpoint in ['expenses_page', 'register_expense', 'edit_expense', 'delete_expense'] %}active{% endif %}"
+               data-tooltip="Expenses">
+                {{ icon("wallet") }}
+                <span class="nav-label">Expenses</span>
+            </a>
+            {% endif %}
+            {% if can_access("complaints") %}
+            <a href="{{ url_for('complaints_page') }}"
+               class="nav-item {% if request.endpoint in ['complaints_page', 'register_complaint', 'edit_complaint', 'delete_complaint', 'assign_complaint'] %}active{% endif %}"
+               data-tooltip="Complaints">
+                {{ icon("message-square-warning") }}
+                <span class="nav-label">Complaints</span>
+            </a>
+            {% endif %}
+            {% if can_access("bookings") %}
+            <a href="{{ url_for('bookings_page') }}"
+               class="nav-item {% if request.endpoint in ['bookings_page', 'register_booking', 'edit_booking', 'delete_booking'] %}active{% endif %}"
+               data-tooltip="Bookings">
+                {{ icon("calendar-check") }}
+                <span class="nav-label">Bookings</span>
+            </a>
+            {% endif %}
+        </nav>
 
         <div class="sidebar-foot">
             <strong>Smart Housing Society</strong>
+            Management Portal
         </div>
     </aside>
 
     <!-- Main area -->
     <div class="main-area">
         <header class="topbar">
-            <div>
-                <p class="topbar-title">{{ self.title() }}</p>
-                <p class="topbar-sub">Smart Housing Society Management System</p>
+            <div class="topbar-left">
+                <button type="button" id="mobile-menu-btn" class="icon-btn mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="app-sidebar">
+                    {{ icon("menu") }}
+                </button>
+                <button type="button" id="sidebar-collapse-btn" class="icon-btn desktop-collapse-btn" aria-label="Toggle sidebar" aria-expanded="true" title="Toggle sidebar">
+                    {{ icon("panel-left") }}
+                </button>
+                <div class="topbar-heading">
+                    <h1 class="topbar-title">{{ self.title() }}</h1>
+                    <p class="topbar-sub">Smart Housing Society Management System</p>
+                </div>
             </div>
-            {% if session.get('full_name') %}
-            <span class="topbar-user"><i class="bi bi-person-circle"></i> {{ session.get('full_name') }} ({{ session.get('role') }})</span>
-            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-danger">Logout</a>
-            {% endif %}
+
+            <div class="topbar-right">
+                <button type="button" id="cmd-palette-trigger" class="cmd-trigger" aria-label="Open command palette">
+                    {{ icon("search", "icon-sm") }}
+                    <span class="cmd-trigger-text">Quick jump...</span>
+                    <kbd class="cmd-kbd">Ctrl K</kbd>
+                </button>
+
+                <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle theme">
+                    <span data-theme-icon="light">{{ icon("sun") }}</span>
+                    <span data-theme-icon="dark">{{ icon("moon") }}</span>
+                </button>
+
+                {% if session.get('full_name') %}
+                <div class="user-pill">
+                    {{ avatar(session.get('full_name'), "avatar-sm") }}
+                    <div class="user-meta">
+                        <span class="user-name">{{ session.get('full_name') }}</span>
+                        <span class="user-role">{{ session.get('role') }}</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-danger" aria-label="Log out">
+                    {{ icon("log-out", "icon-sm") }}
+                    <span class="logout-text">Logout</span>
+                </a>
+                {% endif %}
+            </div>
         </header>
 
         <main class="page-wrap">
             {% with messages = get_flashed_messages(with_categories=true) %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
-                {% endfor %}
+                {% if messages %}
+                <div class="flash-messages" data-flash-container>
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}" role="alert" data-flash-category="{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
             {% endwith %}
 
             {% block content %}{% endblock %}
@@ -114,63 +228,13 @@
             &copy; 2026 Housing Society Management System. All rights reserved.
         </footer>
     </div>
-
 </div>
 
-<script>
-// Colour-code plain status text in tables, and add a live search box to each table.
-// Existing badges (e.g. Bills PAID / UNPAID) are left untouched.
-document.addEventListener("DOMContentLoaded", function () {
-    var map = {
-        "OPEN": "st-red", "IN_PROGRESS": "st-amber", "RESOLVED": "st-green", "CLOSED": "st-grey",
-        "PENDING": "st-amber", "ACTIVE": "st-green", "EXPIRED": "st-grey", "TERMINATED": "st-red",
-        "VERIFIED": "st-green", "REJECTED": "st-red",
-        "PAID": "st-green", "UNPAID": "st-amber",
-        "VACANT": "st-grey", "OWNER-OCCUPIED": "st-blue", "TENANT-OCCUPIED": "st-green",
-        "COMPLETED": "st-green", "UNDER_CONSTRUCTION": "st-amber", "RENOVATING": "st-violet",
-        "APPROVED": "st-green", "CANCELLED": "st-red",
-        "ASSIGNED": "st-blue", "INACTIVE": "st-grey"
-    };
-    document.querySelectorAll("td").forEach(function (td) {
-        if (td.querySelector(".badge, .status-badge")) return;
-        var text = td.textContent.trim();
-        if (map[text]) {
-            var span = document.createElement("span");
-            span.className = "badge status-badge " + map[text];
-            span.textContent = text;
-            td.textContent = "";
-            td.appendChild(span);
-        }
-    });
-    // Name fields: letters, spaces, hyphen, apostrophe, dot only.
-    // Number fields: digits only. Server validation is authoritative.
-    document.querySelectorAll("[data-name]").forEach(function (el) {
-        el.addEventListener("input", function () {
-            el.value = el.value.replace(/[^A-Za-z .'-]/g, "");
-        });
-    });
-    document.querySelectorAll("[data-digits]").forEach(function (el) {
-        el.addEventListener("input", function () {
-            el.value = el.value.replace(/[^0-9]/g, "");
-        });
-    });
-    document.querySelectorAll(".table").forEach(function (table, idx) {
-        var card = table.closest(".card-body") || table.parentElement;
-        if (!card || card.querySelector(".table-search")) return;
-        var input = document.createElement("input");
-        input.type = "search";
-        input.className = "form-control table-search";
-        input.placeholder = "Search this table...";
-        input.setAttribute("aria-label", "Search this table");
-        input.addEventListener("input", function () {
-            var q = input.value.toLowerCase();
-            table.querySelectorAll("tbody tr").forEach(function (row) {
-                row.style.display = row.textContent.toLowerCase().includes(q) ? "" : "none";
-            });
-        });
-        card.insertBefore(input, card.firstChild);
-    });
-});
-</script>
+<div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+{% block modals %}{% endblock %}
+
+<script src="{{ url_for('static', filename='vendor/lucide.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/shell.js') }}" defer></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>
