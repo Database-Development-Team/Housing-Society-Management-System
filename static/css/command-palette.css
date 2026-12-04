@@ -1,0 +1,145 @@
+/* ============================================================
+   Command Palette (Ctrl+K / Cmd+K)
+   ============================================================ */
+
+.cmd-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    background: var(--bg-backdrop);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 12vh var(--space-4) var(--space-4);
+}
+.cmd-backdrop.is-open { display: flex; }
+
+.cmd-dialog {
+    width: 100%;
+    max-width: 580px;
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: modalIn var(--duration-base) var(--ease-out);
+}
+
+.cmd-input-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-hairline);
+}
+.cmd-input-icon {
+    color: var(--text-tertiary);
+    display: inline-flex;
+}
+.cmd-input {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: var(--text-md);
+    outline: none;
+    min-height: 32px;
+}
+.cmd-input::placeholder { color: var(--text-tertiary); }
+
+.cmd-list {
+    max-height: 360px;
+    overflow-y: auto;
+    padding: var(--space-2);
+    margin: 0;
+    list-style: none;
+}
+
+.cmd-group-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-tertiary);
+    padding: var(--space-2) var(--space-3) var(--space-1);
+}
+
+.cmd-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 0.55rem var(--space-3);
+    border-radius: var(--radius-sm);
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text-primary);
+    font-size: var(--text-sm);
+    text-decoration: none;
+    transition: background-color 100ms var(--ease-out);
+}
+.cmd-item-left {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+}
+.cmd-item-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+}
+.cmd-item.is-active {
+    background: var(--accent-subtle);
+    color: var(--accent-text);
+}
+.cmd-item.is-active .cmd-item-icon {
+    background: var(--accent);
+    color: #ffffff;
+}
+.cmd-item-tag {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--text-tertiary);
+}
+
+.cmd-empty {
+    padding: var(--space-6) var(--space-4);
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--text-tertiary);
+}
+
+.cmd-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-top: 1px solid var(--border-hairline);
+    background: var(--bg-subtle);
+    font-size: var(--text-xs);
+    color: var(--text-tertiary);
+}
+.cmd-hints {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+.cmd-hint-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}

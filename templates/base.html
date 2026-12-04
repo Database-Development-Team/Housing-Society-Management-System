@@ -10,6 +10,7 @@
     <link href="{{ url_for('static', filename='css/tokens.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/forms.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/command-palette.css') }}" rel="stylesheet">
     {% block head_extra %}{% endblock %}
 </head>
 
@@ -246,11 +247,65 @@
         </div>
     </div>
 </div>
+
+<div id="cmd-palette" class="cmd-backdrop" role="dialog" aria-modal="true" aria-labelledby="cmd-palette-label" aria-hidden="true">
+    <div class="cmd-dialog">
+        <div class="cmd-input-row">
+            <span class="cmd-input-icon">{{ icon("search") }}</span>
+            <label id="cmd-palette-label" for="cmd-palette-input" class="sr-only">Search pages and actions</label>
+            <input type="search" id="cmd-palette-input" class="cmd-input" placeholder="Search pages or type 'Add ...'" autocomplete="off">
+            <kbd>Esc</kbd>
+        </div>
+        <ul id="cmd-palette-list" class="cmd-list" role="listbox" aria-label="Command results"></ul>
+        <div class="cmd-footer">
+            <div class="cmd-hints">
+                <span class="cmd-hint-pair"><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
+                <span class="cmd-hint-pair"><kbd>&crarr;</kbd> Open</span>
+                <span class="cmd-hint-pair"><kbd>Esc</kbd> Close</span>
+            </div>
+            <span>HSMS Quick Navigation</span>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="cmd-palette-data">
+[
+    {"group": "Pages", "title": "Dashboard", "keywords": "home overview summary", "icon": "layout-dashboard", "url": "{{ url_for('home') }}", "tag": "Page"}
+    {%- if can_access("owners") %},{"group": "Pages", "title": "Owners", "keywords": "property owners", "icon": "user-check", "url": "{{ url_for('owners_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("houses") %},{"group": "Pages", "title": "Houses", "keywords": "properties blocks plots", "icon": "home", "url": "{{ url_for('houses_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("residents") %},{"group": "Pages", "title": "Residents", "keywords": "people family", "icon": "users", "url": "{{ url_for('residents_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("tenants") %},{"group": "Pages", "title": "Tenants", "keywords": "renters", "icon": "contact", "url": "{{ url_for('tenants_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("leases") %},{"group": "Pages", "title": "Leases", "keywords": "rental agreements", "icon": "file-text", "url": "{{ url_for('leases_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("visitors") %},{"group": "Pages", "title": "Visitors", "keywords": "gate security entries", "icon": "shield-check", "url": "{{ url_for('visitors_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("vehicles") %},{"group": "Pages", "title": "Vehicles", "keywords": "cars plates parking", "icon": "car", "url": "{{ url_for('vehicles_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("employees") %},{"group": "Pages", "title": "Employees", "keywords": "staff salaries", "icon": "briefcase", "url": "{{ url_for('employees_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("facilities") %},{"group": "Pages", "title": "Facilities", "keywords": "community hall park", "icon": "building", "url": "{{ url_for('facilities_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("bills") %},{"group": "Pages", "title": "Maintenance Bills", "keywords": "invoices dues payments", "icon": "receipt", "url": "{{ url_for('bills_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("expenses") %},{"group": "Pages", "title": "Expenses", "keywords": "spending outgoing", "icon": "wallet", "url": "{{ url_for('expenses_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("complaints") %},{"group": "Pages", "title": "Complaints", "keywords": "issues tickets", "icon": "message-square-warning", "url": "{{ url_for('complaints_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("bookings") %},{"group": "Pages", "title": "Facility Bookings", "keywords": "reservations events", "icon": "calendar-check", "url": "{{ url_for('bookings_page') }}", "tag": "Page"}{% endif %}
+    {%- if can_access("settings", "full") %},{"group": "Pages", "title": "Settings", "keywords": "fee per marla config", "icon": "settings", "url": "{{ url_for('settings_page') }}", "tag": "Admin"}{% endif %}
+    {%- if can_access("owners", "full") %},{"group": "Actions", "title": "Add Owner", "keywords": "register create owner", "icon": "plus-circle", "url": "{{ url_for('register_owner') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("houses", "full") %},{"group": "Actions", "title": "Add House", "keywords": "register create house", "icon": "plus-circle", "url": "{{ url_for('register_house') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("residents", "full") %},{"group": "Actions", "title": "Add Resident", "keywords": "register create resident", "icon": "plus-circle", "url": "{{ url_for('register_resident') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("tenants", "full") %},{"group": "Actions", "title": "Add Tenant", "keywords": "register create tenant", "icon": "plus-circle", "url": "{{ url_for('register_tenant') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("leases", "full") %},{"group": "Actions", "title": "Add Lease", "keywords": "register create lease", "icon": "plus-circle", "url": "{{ url_for('register_lease') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("visitors", "full") %},{"group": "Actions", "title": "Add Visitor", "keywords": "log gate visitor", "icon": "plus-circle", "url": "{{ url_for('register_visitor') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("vehicles", "full") %},{"group": "Actions", "title": "Add Vehicle", "keywords": "register create vehicle", "icon": "plus-circle", "url": "{{ url_for('register_vehicle') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("employees", "full") %},{"group": "Actions", "title": "Add Employee", "keywords": "register create employee staff", "icon": "plus-circle", "url": "{{ url_for('register_employee') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("facilities", "full") %},{"group": "Actions", "title": "Add Facility", "keywords": "register create facility", "icon": "plus-circle", "url": "{{ url_for('register_facility') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("bills", "full") %},{"group": "Actions", "title": "Add Bill", "keywords": "create maintenance bill", "icon": "plus-circle", "url": "{{ url_for('register_bill') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("expenses", "full") %},{"group": "Actions", "title": "Add Expense", "keywords": "record expense", "icon": "plus-circle", "url": "{{ url_for('register_expense') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("complaints", "full") %},{"group": "Actions", "title": "Add Complaint", "keywords": "record issue complaint", "icon": "plus-circle", "url": "{{ url_for('register_complaint') }}", "tag": "Create"}{% endif %}
+    {%- if can_access("bookings", "full") %},{"group": "Actions", "title": "Add Booking", "keywords": "create facility booking", "icon": "plus-circle", "url": "{{ url_for('register_booking') }}", "tag": "Create"}{% endif %}
+]
+</script>
 {% block modals %}{% endblock %}
 
 <script src="{{ url_for('static', filename='vendor/lucide.min.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/shell.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/feedback.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/command-palette.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
