@@ -5,11 +5,14 @@
         var dateEl = document.getElementById("dash-date");
         var now = new Date();
         if (greetingEl) {
-            var hour = now.getHours();
-            var salutation = hour < 12 ? "Good morning" : (hour < 17 ? "Good afternoon" : "Good evening");
-            var name = greetingEl.getAttribute("data-user-name") || "";
-            var firstName = name.trim().split(/\s+/)[0];
-            greetingEl.textContent = firstName ? (salutation + ", " + firstName) : salutation;
+             var hour = now.getHours();
+            var salutation;
+            if (hour >= 5 && hour < 12) salutation = "Good morning";
+            else if (hour >= 12 && hour < 17) salutation = "Good afternoon";
+            else if (hour >= 17 && hour < 21) salutation = "Good evening";
+            else salutation = "Working late";
+            var name = (greetingEl.getAttribute("data-user-name") || "").trim();
+            greetingEl.textContent = name ? (salutation + ", " + name) : salutation;
         }
         if (dateEl) {
             try {
