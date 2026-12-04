@@ -1,87 +1,125 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, status_pill, empty_state, dt_toolbar, dt_footer, row_actions %}
 
 {% block title %}Maintenance Bills{% endblock %}
 
-{% block content %}
+{% block head_extra %}
+<link href="{{ url_for('static', filename='css/tables.css') }}" rel="stylesheet">
+{% endblock %}
 
-<div class="container py-5">
-    <h2>Maintenance Billing</h2>
-    <p class="text-muted">Monthly maintenance bills by house, with payment status. Bills are charged at <strong>{{ fee_per_marla }} PKR per marla</strong> (house size &times; {{ fee_per_marla }}), due on the 15th of the billing month.{% if can_access("settings", "full") %} <a href="{{ url_for('settings_page') }}">Change the fee</a>{% endif %}</p>
-    <div class="d-flex flex-wrap gap-2 mb-3">
-        {% if can_access("bills", "full") %}<a href="{{ url_for('register_bill') }}" class="btn btn-primary">+ Create New Bill</a>{% endif %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h2 class="page-head-title">
+            Maintenance Bills
+            <span class="page-count-pill tnum">{{ bills | length }}</span>
+        </h2>
+        <p class="page-head-sub">
+            Monthly maintenance bills charged at <strong class="tnum">{{ fee_per_marla }} PKR per marla</strong> (due on the 15th).
+            {% if can_access("settings", "full") %}<a href="{{ url_for('settings_page') }}">Adjust rate</a>{% endif %}
+        </p>
     </div>
-    {% if can_access("bills", "full") %}
-    <div class="card shadow-sm mb-3">
-        <div class="card-body">
-            <h5>Generate This Month's Bills</h5>
-            <p class="text-muted mb-3">Creates one UNPAID bill for every house that does not already have a bill for the selected month, at {{ fee_per_marla }} PKR per marla.</p>
-            <form method="POST" action="{{ url_for('generate_bills') }}" class="row g-2 align-items-end">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                <div class="col-md-4">
-                    <label class="form-label">Billing Month</label>
-                    <input type="month" name="billing_month" class="form-control" value="{{ current_month }}" required>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Issued By (Employee)</label>
-                    <select name="employee_id" class="form-select" required>
-                        <option value="">-- Select Employee --</option>
-                        {% for employee in employees %}
-                        <option value="{{ employee.id }}">{{ employee.name }} ({{ employee.role }})</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <button type="submit" class="btn btn-success">Generate Bills</button>
-                </div>
-            </form>
-        </div>
-    </div>
-    {% endif %}
-    <div class="card shadow-sm mt-4">
-        <div class="card-body">
-            <h5 class="mb-3">Total Bills: {{ bills | length }}</h5>
-            <div class="table-responsive">
-                <table class="table table-striped table-hover">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>ID</th><th>Billing Month</th><th>House</th>
-                            <th>Amount (PKR)</th><th>Due Date</th><th>Status</th>
-                            <th>Payment Date</th><th>Method</th><th>Issued By</th><th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for bill in bills %}
-                        <tr>
-                            <td>{{ bill.bill_id }}</td>
-                            <td>{{ bill.billing_month }}</td>
-                            <td class="text-nowrap">House {{ bill.house_no }}, {{ bill.block_name }}</td>
-                            <td>{{ bill.total_amount }}</td>
-                            <td>{{ bill.due_date }}</td>
-                            <td>
-                                {% if bill.payment_status == 'PAID' %}
-                                <span class="badge text-bg-success">PAID</span>
-                                {% else %}
-                                <span class="badge text-bg-warning">UNPAID</span>
-                                {% endif %}
-                            </td>
-                            <td>{{ bill.payment_date or "N/A" }}</td>
-                            <td>{{ bill.payment_method or "N/A" }}</td>
-                            <td>{{ bill.employee_name }}</td>
-                            <td>
-                                <div class="d-flex flex-nowrap gap-2">
-                                    {% if can_access("bills", "full") %}<a href="{{ url_for('edit_bill', bill_id=bill.bill_id) }}" class="btn btn-sm btn-outline-primary">Edit / Record Payment</a>
-                                    <a href="{{ url_for('delete_bill', bill_id=bill.bill_id) }}" class="btn btn-sm btn-outline-danger">Delete</a>{% endif %}
-                                </div>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr><td colspan="10" class="text-center">No maintenance bills recorded.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    <div class="page-head-actions">
+        {% if can_access("bills", "full") %}
+        <a href="{{ url_for('register_bill') }}" class="btn btn-primary">
+            {{ icon("plus", "icon-sm") }} Create Bill
+        </a>
+        {% endif %}
     </div>
 </div>
 
+{% if can_access("bills", "full") %}
+<div class="card mb-4 no-print">
+    <div class="card-header">
+        <h3 class="card-title">{{ icon("sparkles") }} Generate Monthly Bills</h3>
+    </div>
+    <div class="card-body">
+        <p class="text-muted mb-3">Creates one UNPAID bill for every house that does not already have a bill for the selected month, at <span class="tnum">{{ fee_per_marla }}</span> PKR per marla.</p>
+        <form method="POST" action="{{ url_for('generate_bills') }}" class="row g-3 align-items-end">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <div class="col-md-4">
+                <label class="form-label" for="billing_month">Billing Month</label>
+                <input type="month" id="billing_month" name="billing_month" class="form-control" value="{{ current_month }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="generate_employee_id">Issued By (Employee)</label>
+                <select id="generate_employee_id" name="employee_id" class="form-select" required>
+                    <option value="">-- Select Employee --</option>
+                    {% for employee in employees %}
+                    <option value="{{ employee.id }}">{{ employee.name }} ({{ employee.role }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-success w-100">{{ icon("zap", "icon-sm") }} Generate Bills</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% if bills %}
+<div class="dt-card" data-datatable data-table-id="bills" data-export-name="maintenance-bills">
+    {{ dt_toolbar("Search bills by house, month, status, or issuer...") }}
+    <div class="dt-scroll">
+        <table class="dt-table">
+            <thead>
+                <tr>
+                    <th data-sort="num">ID</th>
+                    <th>Billing Month</th>
+                    <th>House</th>
+                    <th data-sort="num">Amount (PKR)</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                    <th>Payment Date</th>
+                    <th>Method</th>
+                    <th>Issued By</th>
+                    {% if can_access("bills", "full") %}
+                    <th data-no-sort data-no-hide data-no-export class="text-end">Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for bill in bills %}
+                <tr>
+                    <td class="tnum">{{ bill.bill_id }}</td>
+                    <td class="tnum">{{ bill.billing_month }}</td>
+                    <td class="text-nowrap">House {{ bill.house_no }}, {{ bill.block_name }}</td>
+                    <td class="tnum"><strong>{{ bill.total_amount }}</strong></td>
+                    <td class="tnum text-nowrap">{{ bill.due_date }}</td>
+                    <td>{{ status_pill(bill.payment_status) }}</td>
+                    <td class="tnum text-nowrap">{{ bill.payment_date or "N/A" }}</td>
+                    <td>{{ bill.payment_method or "N/A" }}</td>
+                    <td>{{ bill.employee_name }}</td>
+                    {% if can_access("bills", "full") %}
+                    <td class="text-end">
+                        {{ row_actions(
+                            url_for('edit_bill', bill_id=bill.bill_id),
+                            url_for('delete_bill', bill_id=bill.bill_id),
+                            "Edit / Record Payment",
+                            "Bill #" ~ bill.bill_id
+                        ) }}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {{ dt_footer() }}
+</div>
+{% else %}
+<div class="card">
+    {{ empty_state(
+        "No maintenance bills recorded",
+        "Create an individual bill or generate monthly bills for all houses above.",
+        url_for('register_bill') if can_access('bills', 'full') else None,
+        "Create Bill"
+    ) }}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/tables.js') }}" defer></script>
 {% endblock %}

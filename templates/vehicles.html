@@ -1,160 +1,99 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, status_pill, empty_state, dt_toolbar, dt_footer, row_actions %}
 
 {% block title %}Vehicle Management{% endblock %}
 
+{% block head_extra %}
+<link href="{{ url_for('static', filename='css/tables.css') }}" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
-
-<div class="container-fluid px-3 px-lg-4 py-5">
-
-    <h2>Vehicle Management</h2>
-
-    <p class="text-muted">
-        Registered vehicles and associated resident information.
-    </p>
-    <div class="d-flex justify-content-end mb-3">
-
-    {% if can_access("vehicles", "full") %}<a href="{{ url_for('register_vehicle') }}"
-       class="btn btn-primary">
-
-        + Register New Vehicle
-
-    </a>{% endif %}
-
-</div>
-
-    <div class="card shadow-sm mt-4">
-
-        <div class="card-body">
-
-            <h5 class="mb-3">
-                Total Vehicles: {{ vehicles | length }}
-            </h5>
-
-            <div class="table-responsive">
-
-                <table class="table table-striped
-                              table-hover align-middle">
-
-                    <thead class="table-dark">
-
-                        <tr>
-                            <th>Vehicle ID</th>
-                            <th>License Plate</th>
-                            <th>Make / Model</th>
-                            <th>Color</th>
-                            <th>Registered Resident</th>
-                            <th>House</th>
-                            <th>Residency Status</th>
-                            {% if can_access("vehicles", "full") %}<th>Actions</th>{% endif %}
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        {% for vehicle in vehicles %}
-
-                        <tr>
-
-                            <td>
-                                {{ vehicle.vehicle_id }}
-                            </td>
-
-                            <td class="text-nowrap">
-                                <strong>
-                                    {{ vehicle.license_plate_no }}
-                                </strong>
-                            </td>
-
-                            <td>
-                                {{ vehicle.vehicle_make }}
-
-                                {% if vehicle.vehicle_model %}
-                                    / {{ vehicle.vehicle_model }}
-                                {% endif %}
-                            </td>
-
-                            <td>
-                                {{ vehicle.vehicle_color or "N/A" }}
-                            </td>
-
-                            
-
-                            <td>
-                                {{ vehicle.resident_name }}
-
-                                <div class="small text-muted">
-                                    ID: {{ vehicle.resident_id }}
-                                </div>
-                            </td>
-
-                            <td class="text-nowrap">
-
-                                House {{ vehicle.house_no }}
-
-                                <div class="small text-muted">
-                                    Street {{ vehicle.street_number }},
-                                    {{ vehicle.block_name }}
-                                </div>
-
-                            </td>
-
-                            <td>
-
-                                {% if vehicle.resident_status == 'CURRENT' %}
-
-                                    <span class="badge text-bg-success">
-                                        CURRENT
-                                    </span>
-
-                                {% else %}
-
-                                    <span class="badge text-bg-secondary">
-                                        MOVED OUT
-                                    </span>
-
-                                {% endif %}
-
-                            </td>
-
-                            <td>
-                                <div class="d-flex flex-nowrap gap-2">
-                                    {% if can_access("vehicles", "full") %}<a href="{{ url_for('edit_vehicle', vehicle_id=vehicle.vehicle_id) }}"
-                                       class="btn btn-sm btn-outline-primary">
-                                        Edit
-                                    </a>{% endif %}
-                                    {% if can_access("vehicles", "full") %}<a href="{{ url_for('delete_vehicle', vehicle_id=vehicle.vehicle_id) }}"
-                                       class="btn btn-sm btn-outline-danger">
-                                        Delete
-                                    </a>{% endif %}
-                                </div>
-                            </td>
-
-                        </tr>
-
-                        {% else %}
-
-                        <tr>
-                            <td colspan="11"
-                                class="text-center py-4">
-
-                                No vehicles registered.
-
-                            </td>
-                        </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-
+<div class="page-head">
+    <div>
+        <h2 class="page-head-title">
+            Vehicles
+            <span class="page-count-pill tnum">{{ vehicles | length }}</span>
+        </h2>
+        <p class="page-head-sub">Registered vehicles and associated resident details.</p>
     </div>
-
+    <div class="page-head-actions">
+        {% if can_access("vehicles", "full") %}
+        <a href="{{ url_for('register_vehicle') }}" class="btn btn-primary">
+            {{ icon("plus", "icon-sm") }} Register Vehicle
+        </a>
+        {% endif %}
+    </div>
 </div>
 
+{% if vehicles %}
+<div class="dt-card" data-datatable data-table-id="vehicles" data-export-name="vehicles">
+    {{ dt_toolbar("Search vehicles by plate, make, resident, or house...") }}
+    <div class="dt-scroll">
+        <table class="dt-table">
+            <thead>
+                <tr>
+                    <th data-sort="num">ID</th>
+                    <th>License Plate</th>
+                    <th>Make / Model</th>
+                    <th>Color</th>
+                    <th>Registered Resident</th>
+                    <th>House</th>
+                    <th>Residency Status</th>
+                    {% if can_access("vehicles", "full") %}
+                    <th data-no-sort data-no-hide data-no-export class="text-end">Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for vehicle in vehicles %}
+                <tr>
+                    <td class="tnum">{{ vehicle.vehicle_id }}</td>
+                    <td class="text-nowrap"><strong>{{ vehicle.license_plate_no }}</strong></td>
+                    <td>{{ vehicle.vehicle_make }}{% if vehicle.vehicle_model %} / {{ vehicle.vehicle_model }}{% endif %}</td>
+                    <td>{{ vehicle.vehicle_color or "N/A" }}</td>
+                    <td>
+                        <div class="person-cell">
+                            {{ avatar(vehicle.resident_name, "avatar-sm") }}
+                            <div>
+                                <div>{{ vehicle.resident_name }}</div>
+                                <div class="cell-sub tnum">ID: {{ vehicle.resident_id }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="text-nowrap">
+                        House {{ vehicle.house_no }}
+                        <div class="cell-sub">Street {{ vehicle.street_number }}, {{ vehicle.block_name }}</div>
+                    </td>
+                    <td>{{ status_pill(vehicle.resident_status) }}</td>
+                    {% if can_access("vehicles", "full") %}
+                    <td class="text-end">
+                        {{ row_actions(
+                            url_for('edit_vehicle', vehicle_id=vehicle.vehicle_id),
+                            url_for('delete_vehicle', vehicle_id=vehicle.vehicle_id),
+                            "Edit",
+                            vehicle.license_plate_no
+                        ) }}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {{ dt_footer() }}
+</div>
+{% else %}
+<div class="card">
+    {{ empty_state(
+        "No vehicles registered",
+        "Register resident vehicles for society gate access control.",
+        url_for('register_vehicle') if can_access('vehicles', 'full') else None,
+        "Register Vehicle"
+    ) }}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/tables.js') }}" defer></script>
 {% endblock %}

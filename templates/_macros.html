@@ -12,8 +12,6 @@
 {%- else -%}
     {%- set initials = clean[:2] | upper -%}
 {%- endif -%}
-{%- set palette_idx = (clean | length + (clean[0] | default('A') | lower | first | length)) % 6 -%}
-{%- set code = (clean | first | default('A')) -%}
 {%- set idx = (clean | length) % 6 -%}
 <span class="avatar {{ size }} av-{{ idx }}" aria-hidden="true">{{ initials }}</span>
 {%- endmacro %}
@@ -28,7 +26,8 @@
     "VACANT": "st-grey", "OWNER-OCCUPIED": "st-blue", "TENANT-OCCUPIED": "st-green",
     "COMPLETED": "st-green", "UNDER_CONSTRUCTION": "st-amber", "RENOVATING": "st-violet",
     "APPROVED": "st-green", "CANCELLED": "st-red",
-    "ASSIGNED": "st-blue", "INACTIVE": "st-grey"
+    "ASSIGNED": "st-blue", "INACTIVE": "st-grey",
+    "CURRENT": "st-green", "MOVED OUT": "st-grey"
 }.get(s, "st-grey") -%}
 <span class="status-pill {{ cls }}">{{ status }}</span>
 {%- endmacro %}
@@ -46,5 +45,67 @@
     {% if cta_url and cta_label %}
     <a href="{{ cta_url }}" class="btn btn-primary btn-sm">{{ icon("plus", "icon-sm") }} {{ cta_label }}</a>
     {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro dt_toolbar(placeholder="Search records...") -%}
+<div class="dt-toolbar">
+    <div class="dt-search-wrap">
+        <span class="dt-search-icon">{{ icon("search", "icon-sm") }}</span>
+        <input type="search" class="dt-search-input" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" data-dt-search>
+    </div>
+    <div class="dt-controls">
+        <div class="dt-col-wrap">
+            <button type="button" class="btn btn-sm btn-secondary" data-dt-col-toggle aria-expanded="false">
+                {{ icon("columns-3", "icon-sm") }} Columns
+            </button>
+            <div class="dt-col-menu" data-dt-col-menu role="menu" aria-label="Toggle columns"></div>
+        </div>
+        <button type="button" class="btn btn-sm btn-secondary" data-dt-density aria-pressed="false" title="Toggle table row density">
+            {{ icon("rows-3", "icon-sm") }} <span data-density-label>Comfortable</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" data-dt-export>
+            {{ icon("download", "icon-sm") }} Export CSV
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary no-print" onclick="window.print()">
+            {{ icon("printer", "icon-sm") }} Print
+        </button>
+    </div>
+</div>
+{%- endmacro %}
+
+{% macro dt_footer() -%}
+<div class="dt-no-match" data-dt-no-match>
+    <p class="mb-2">No matching records found for your search.</p>
+    <button type="button" class="btn btn-sm btn-secondary" data-dt-clear-search>Clear search</button>
+</div>
+<div class="dt-pagination">
+    <span data-dt-page-info>Showing 0 of 0</span>
+    <div class="dt-page-controls">
+        <label class="sr-only" for="dt-size">Rows per page</label>
+        <select class="dt-page-size" data-dt-page-size aria-label="Rows per page">
+            <option value="10" selected>10 / page</option>
+            <option value="25">25 / page</option>
+            <option value="50">50 / page</option>
+            <option value="0">All</option>
+        </select>
+        <div class="dt-page-btns" data-dt-page-btns></div>
+    </div>
+</div>
+{%- endmacro %}
+
+{% macro row_actions(edit_url, delete_url, edit_label="Edit", item_name="this record") -%}
+<div class="row-actions">
+    <button type="button" class="row-menu-btn" data-row-menu-btn aria-expanded="false" aria-label="Row actions">
+        {{ icon("more-horizontal", "icon-sm") }}
+    </button>
+    <div class="row-menu-pop" data-row-menu-pop role="menu">
+        <a href="{{ edit_url }}" class="row-menu-item" role="menuitem">
+            {{ icon("pencil", "icon-sm") }} {{ edit_label }}
+        </a>
+        <a href="{{ delete_url }}" class="row-menu-item is-danger" role="menuitem" data-confirm-delete data-confirm-title="Confirm Deletion" data-confirm-message="Review dependencies and permanently delete {{ item_name }}?">
+            {{ icon("trash-2", "icon-sm") }} Delete
+        </a>
+    </div>
 </div>
 {%- endmacro %}

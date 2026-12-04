@@ -788,3 +788,25 @@ hr { border: 0; border-top: 1px solid var(--border-hairline); margin: var(--spac
     white-space: nowrap;
     border: 0;
 }
+
+/* ---------- Empty State ---------- */
+.empty-state {
+    text-align: center;
+    padding: var(--space-8) var(--space-4);
+    color: var(--text-secondary);
+}
+.empty-illustration {
+    color: var(--text-tertiary);
+    margin-bottom: var(--space-3);
+}
+.empty-title {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.empty-desc {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-xs);
+    color: var(--text-tertiary);
+}

@@ -1,137 +1,98 @@
-
 {% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, empty_state, dt_toolbar, dt_footer, row_actions %}
 
 {% block title %}Resident Management{% endblock %}
 
+{% block head_extra %}
+<link href="{{ url_for('static', filename='css/tables.css') }}" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
-
-<div class="container py-5">
-
-    <h2>Resident Management</h2>
-
-    <p class="text-muted">
-        Registered residents and their assigned houses.
-    </p>
-
-{% if can_access("residents", "full") %}<a href="{{ url_for('register_resident') }}"
-   class="btn btn-primary mb-3">
-    + Register New Resident
-</a>{% endif %}
-
-{% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-        <div class="alert alert-{{ category }}" role="alert">
-            {{ message }}
-        </div>
-    {% endfor %}
-{% endwith %}
-
-
-    <div class="card shadow-sm mt-4">
-
-        <div class="card-body">
-
-            <h5 class="mb-3">
-                Total Residents: {{ residents | length }}
-            </h5>
-
-            <div class="table-responsive">
-
-                <table class="table table-striped table-hover">
-
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Resident ID</th>
-                            <th>Full Name</th>
-                            <th>Relation Type</th>
-                            <th>Contact</th>
-                            <th>House No.</th>
-                            <th>Street</th>
-                            <th>Block</th>
-                            <th>Linked Person</th>
-                            <th>Move In</th>
-                            <th>Move Out</th>
-                            {% if can_access("residents", "full") %}<th>Actions</th>{% endif %}
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {% for resident in residents %}
-
-                        <tr>
-
-                            <td>{{ resident.resident_id }}</td>
-
-                            <td>{{ resident.full_name }}</td>
-
-                            <td>{{ resident.relation_type }}</td>
-
-                            <td>
-                                {{ resident.contact_number or "N/A" }}
-                            </td>
-
-                            <td>{{ resident.house_no }}</td>
-
-                            <td>{{ resident.street_number }}</td>
-
-                            <td>{{ resident.block_name }}</td>
-
-                            <td>
-                                {{ resident.linked_person or "N/A" }}
-                            </td>
-
-                            <td>{{ resident.move_in_date }}</td>
-
-                            <td>
-                                {{ resident.move_out_date or "Currently Residing" }}
-                            </td>
-
-
-
-<td>
-    <div class="d-flex flex-nowrap gap-2">
-
-        {% if can_access("residents", "full") %}<a href="{{ url_for('edit_resident',
-                            resident_id=resident.resident_id) }}"
-           class="btn btn-sm btn-outline-primary">
-            Edit
-        </a>{% endif %}
-
-        {% if can_access("residents", "full") %}<a href="{{ url_for('delete_resident',
-                            resident_id=resident.resident_id) }}"
-           class="btn btn-sm btn-outline-danger">
-            Delete
-        </a>{% endif %}
-
+<div class="page-head">
+    <div>
+        <h2 class="page-head-title">
+            Residents
+            <span class="page-count-pill tnum">{{ residents | length }}</span>
+        </h2>
+        <p class="page-head-sub">Registered residents and their assigned houses.</p>
     </div>
-</td>
-
-
-
-
-                        </tr>
-
-                        {% else %}
-
-                        <tr>
-                            <td colspan="11" class="text-center">
-                                No residents registered.
-                            </td>
-                        </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-
+    <div class="page-head-actions">
+        {% if can_access("residents", "full") %}
+        <a href="{{ url_for('register_resident') }}" class="btn btn-primary">
+            {{ icon("plus", "icon-sm") }} Register Resident
+        </a>
+        {% endif %}
     </div>
-
 </div>
 
+{% if residents %}
+<div class="dt-card" data-datatable data-table-id="residents" data-export-name="residents">
+    {{ dt_toolbar("Search residents by name, house, block, or relation...") }}
+    <div class="dt-scroll">
+        <table class="dt-table">
+            <thead>
+                <tr>
+                    <th data-sort="num">ID</th>
+                    <th>Resident</th>
+                    <th>Relation</th>
+                    <th>Contact</th>
+                    <th>House</th>
+                    <th>Linked Person</th>
+                    <th>Move In</th>
+                    <th>Move Out</th>
+                    {% if can_access("residents", "full") %}
+                    <th data-no-sort data-no-hide data-no-export class="text-end">Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for resident in residents %}
+                <tr>
+                    <td class="tnum">{{ resident.resident_id }}</td>
+                    <td>
+                        <div class="person-cell">
+                            {{ avatar(resident.full_name) }}
+                            <span>{{ resident.full_name }}</span>
+                        </div>
+                    </td>
+                    <td>{{ resident.relation_type }}</td>
+                    <td class="tnum">{{ resident.contact_number or "N/A" }}</td>
+                    <td class="text-nowrap">
+                        House {{ resident.house_no }}
+                        <div class="cell-sub">Street {{ resident.street_number }}, {{ resident.block_name }}</div>
+                    </td>
+                    <td>{{ resident.linked_person or "N/A" }}</td>
+                    <td class="tnum text-nowrap">{{ resident.move_in_date }}</td>
+                    <td class="tnum text-nowrap">{{ resident.move_out_date or "Currently Residing" }}</td>
+                    {% if can_access("residents", "full") %}
+                    <td class="text-end">
+                        {{ row_actions(
+                            url_for('edit_resident', resident_id=resident.resident_id),
+                            url_for('delete_resident', resident_id=resident.resident_id),
+                            "Edit",
+                            resident.full_name
+                        ) }}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {{ dt_footer() }}
+</div>
+{% else %}
+<div class="card">
+    {{ empty_state(
+        "No residents registered",
+        "Register residents to associate household members with properties.",
+        url_for('register_resident') if can_access('residents', 'full') else None,
+        "Register Resident"
+    ) }}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/tables.js') }}" defer></script>
 {% endblock %}
