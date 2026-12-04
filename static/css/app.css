@@ -721,6 +721,7 @@ textarea.form-control { min-height: 90px; resize: vertical; }
 .mt-4 { margin-top: var(--space-4); }
 .p-4 { padding: var(--space-5); }
 .text-muted { color: var(--text-tertiary); }
+.text-xs { font-size: var(--text-xs); }
 .text-danger { color: var(--danger-text); }
 .text-success { color: var(--success-text); }
 .text-warning { color: var(--warning-text); }

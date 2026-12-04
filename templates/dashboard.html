@@ -1,174 +1,267 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, status_pill, empty_state %}
 
 {% block title %}Dashboard{% endblock %}
 
+{% block head_extra %}
+<link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
 
-<div class="hero mb-4">
-    <div class="d-flex flex-wrap align-items-center gap-3">
-        <div class="flex-grow-1">
-            <h2 class="mb-1">Welcome to your society, at a glance</h2>
-            <p>Houses, residents, visitors, bills, complaints and bookings &mdash; all in one place.</p>
-        </div>
-        <div class="hero-cta d-flex flex-wrap gap-2">
-            {% if can_access("visitors", "full") %}<a href="{{ url_for('register_visitor') }}" class="btn btn-light btn-sm"><i class="bi bi-person-check"></i> Add Visitor</a>{% endif %}
-            {% if can_access("bills", "full") %}<a href="{{ url_for('register_bill') }}" class="btn btn-light btn-sm"><i class="bi bi-receipt"></i> New Bill</a>{% endif %}
-            {% if can_access("complaints", "full") %}<a href="{{ url_for('register_complaint') }}" class="btn btn-light btn-sm"><i class="bi bi-chat-left-text"></i> New Complaint</a>{% endif %}
-        </div>
+<section class="dash-hero" aria-label="Dashboard overview">
+    <div>
+        <div class="dash-hero-date" id="dash-date">Today</div>
+        <h2 class="dash-hero-title" id="dash-greeting" data-user-name="{{ session.get('full_name', '') }}">Welcome back</h2>
+        <p class="dash-hero-sub">Society operations, financials, and resident activity at a glance.</p>
     </div>
+    <div class="dash-hero-actions">
+        {% if can_access("visitors", "full") %}
+        <a href="{{ url_for('register_visitor') }}" class="btn btn-light btn-sm">{{ icon("user-plus", "icon-sm") }} Log Visitor</a>
+        {% endif %}
+        {% if can_access("bills", "full") %}
+        <a href="{{ url_for('register_bill') }}" class="btn btn-light btn-sm">{{ icon("receipt", "icon-sm") }} New Bill</a>
+        {% endif %}
+        {% if can_access("complaints", "full") %}
+        <a href="{{ url_for('register_complaint') }}" class="btn btn-light btn-sm">{{ icon("message-square-plus", "icon-sm") }} New Complaint</a>
+        {% endif %}
+    </div>
+</section>
+
+<div class="quick-strip" aria-label="Quick actions">
+    <span class="quick-strip-label">Quick actions</span>
+    {% if can_access("owners", "full") %}<a href="{{ url_for('register_owner') }}" class="quick-chip">{{ icon("plus", "icon-sm") }} Owner</a>{% endif %}
+    {% if can_access("houses", "full") %}<a href="{{ url_for('register_house') }}" class="quick-chip">{{ icon("plus", "icon-sm") }} House</a>{% endif %}
+    {% if can_access("residents", "full") %}<a href="{{ url_for('register_resident') }}" class="quick-chip">{{ icon("plus", "icon-sm") }} Resident</a>{% endif %}
+    {% if can_access("leases", "full") %}<a href="{{ url_for('register_lease') }}" class="quick-chip">{{ icon("plus", "icon-sm") }} Lease</a>{% endif %}
+    {% if can_access("visitors", "full") %}<a href="{{ url_for('register_visitor') }}" class="quick-chip">{{ icon("plus", "icon-sm") }} Visitor</a>{% endif %}
+    {% if can_access("bills", "full") %}<a href="{{ url_for('register_bill') }}" class="quick-chip">{{ icon("plus", "icon-sm") }} Bill</a>{% endif %}
+    {% if can_access("complaints", "full") %}<a href="{{ url_for('register_complaint') }}" class="quick-chip">{{ icon("plus", "icon-sm") }} Complaint</a>{% endif %}
+    {% if can_access("bookings", "full") %}<a href="{{ url_for('register_booking') }}" class="quick-chip">{{ icon("plus", "icon-sm") }} Booking</a>{% endif %}
+    {% if can_access("expenses", "full") %}<a href="{{ url_for('register_expense') }}" class="quick-chip">{{ icon("plus", "icon-sm") }} Expense</a>{% endif %}
 </div>
 
-<div class="row g-3">
-    {% for label, key, icon, colour, endpoint, module in [
-        ("Owners", "owner", "bi-person-badge", "stat-navy", "owners_page", "owners"),
-        ("Houses", "house", "bi-house-door", "stat-emerald", "houses_page", "houses"),
-        ("Residents", "resident", "bi-people", "stat-sky", "residents_page", "residents"),
-        ("Tenants", "tenant", "bi-person-vcard", "stat-violet", "tenants_page", "tenants"),
-        ("Leases", "lease", "bi-file-earmark-text", "stat-amber", "leases_page", "leases"),
-        ("Vehicles", "vehicle", "bi-car-front", "stat-rose", "vehicles_page", "vehicles"),
-        ("Visitors", "visitor", "bi-person-check", "stat-emerald", "visitors_page", "visitors"),
-        ("Employees", "employee", "bi-briefcase", "stat-navy", "employees_page", "employees"),
-        ("Facilities", "facility", "bi-building", "stat-sky", "facilities_page", "facilities"),
-        ("Maintenance Bills", "maintenance_bill", "bi-receipt", "stat-amber", "bills_page", "bills"),
-        ("Complaints", "complaint", "bi-chat-left-text", "stat-rose", "complaints_page", "complaints"),
-        ("Bookings", "booking", "bi-calendar-check", "stat-violet", "bookings_page", "bookings"),
-        ("Expenses", "expense", "bi-cash-coin", "stat-emerald", "expenses_page", "expenses")
+<section class="kpi-grid" aria-label="Module metrics">
+    {% for label, key, ic, endpoint, module, spark in [
+        ("Owners", "owner", "user-check", "owners_page", "owners", "M2 22 L16 17 L30 19 L44 11 L58 13 L70 5"),
+        ("Houses", "house", "home", "houses_page", "houses", "M2 20 L16 18 L30 14 L44 15 L58 9 L70 6"),
+        ("Residents", "resident", "users", "residents_page", "residents", "M2 23 L16 19 L30 15 L44 12 L58 10 L70 4"),
+        ("Tenants", "tenant", "contact", "tenants_page", "tenants", "M2 18 L16 20 L30 14 L44 16 L58 11 L70 7"),
+        ("Leases", "lease", "file-text", "leases_page", "leases", "M2 21 L16 16 L30 17 L44 12 L58 8 L70 6"),
+        ("Vehicles", "vehicle", "car", "vehicles_page", "vehicles", "M2 22 L16 19 L30 16 L44 14 L58 12 L70 8"),
+        ("Visitors", "visitor", "shield-check", "visitors_page", "visitors", "M2 20 L16 14 L30 18 L44 9 L58 12 L70 4"),
+        ("Employees", "employee", "briefcase", "employees_page", "employees", "M2 18 L16 18 L30 15 L44 15 L58 11 L70 10"),
+        ("Facilities", "facility", "building", "facilities_page", "facilities", "M2 20 L16 19 L30 17 L44 14 L58 14 L70 9"),
+        ("Bills", "maintenance_bill", "receipt", "bills_page", "bills", "M2 23 L16 18 L30 12 L44 15 L58 9 L70 5"),
+        ("Complaints", "complaint", "message-square-warning", "complaints_page", "complaints", "M2 14 L16 18 L30 13 L44 16 L58 10 L70 12"),
+        ("Bookings", "booking", "calendar-check", "bookings_page", "bookings", "M2 22 L16 16 L30 18 L44 10 L58 13 L70 6"),
+        ("Expenses", "expense", "wallet", "expenses_page", "expenses", "M2 19 L16 15 L30 17 L44 11 L58 14 L70 8")
     ] %}
     {% if can_access(module) %}
-    <div class="col-6 col-md-4 col-lg-3">
-        <a href="{{ url_for(endpoint) }}" class="stat-card {{ colour }}">
-            <span class="stat-icon"><i class="bi {{ icon }}"></i></span>
-            <h6>{{ label }}</h6>
-            <h3>{{ counts[key] }}</h3>
-            <small>View {{ label | lower }} &rarr;</small>
-        </a>
-    </div>
+    <a href="{{ url_for(endpoint) }}" class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">{{ label }}</span>
+            <span class="kpi-icon">{{ icon(ic, "icon-sm") }}</span>
+        </div>
+        <div class="kpi-bottom">
+            <span class="kpi-number tnum" data-countup="{{ counts[key] }}">{{ counts[key] }}</span>
+            <svg class="kpi-spark" viewBox="0 0 72 28" fill="none" aria-hidden="true">
+                <path d="{{ spark }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </div>
+        <div class="kpi-foot">
+            <span>View {{ label | lower }}</span>
+            {{ icon("arrow-right", "icon-sm") }}
+        </div>
+    </a>
     {% endif %}
     {% endfor %}
-</div>
+</section>
 
-<div class="row g-3 mt-1">
+{% if can_access("bills") or can_access("complaints") %}
+<section class="priority-grid" aria-label="Priority attention items">
     {% if can_access("bills") %}
-    <div class="col-md-6">
-        <div class="card alert-card h-100">
-            <div class="card-body">
-                <h5><i class="bi bi-receipt text-warning"></i> Unpaid Maintenance Bills</h5>
-                <p class="big-number mb-1">{{ unpaid_count }} unpaid</p>
-                <p class="text-muted mb-3">Total outstanding: <strong>{{ unpaid_total }} PKR</strong></p>
-                <a href="{{ url_for('bills_page') }}" class="btn btn-sm btn-primary">View Bills</a>
+    <div class="priority-card is-warning">
+        <div>
+            <div class="priority-head">
+                <h3 class="priority-title">{{ icon("receipt") }} Unpaid Maintenance Bills</h3>
+                {{ status_pill("UNPAID") }}
             </div>
+            <p class="priority-metric tnum">{{ unpaid_count }} unpaid</p>
+            <p class="priority-sub">Total outstanding: <strong class="tnum">{{ unpaid_total }} PKR</strong></p>
+        </div>
+        <div>
+            <a href="{{ url_for('bills_page') }}" class="btn btn-sm btn-primary">Review Bills {{ icon("arrow-right", "icon-sm") }}</a>
         </div>
     </div>
     {% endif %}
-    {% if can_access("complaints") %}
-    <div class="col-md-6">
-        <div class="card alert-card red h-100">
-            <div class="card-body">
-                <h5><i class="bi bi-chat-left-text text-danger"></i> Open Complaints</h5>
-                <p class="big-number mb-1">{{ open_complaints }} open</p>
-                <p class="text-muted mb-3">Complaints still waiting for a resolution.</p>
-                <a href="{{ url_for('complaints_page') }}" class="btn btn-sm btn-primary">View Complaints</a>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-</div>
 
-{% if can_access("expenses") %}
-<div class="card mt-3">
-    <div class="card-body">
-        <h5><i class="bi bi-cash-coin text-success"></i> Net Earning of the Society</h5>
-        <p class="big-number mb-1 {% if net_earning < 0 %}text-danger{% else %}text-success{% endif %}">{{ net_earning }} PKR</p>
-        <p class="text-muted mb-3">All time: total income minus total outgoing.</p>
-        <div class="table-responsive">
-            <table class="table table-sm mb-0">
-                <tbody>
-                    <tr><td>Maintenance bills</td><td class="text-end">{{ bills_total }} PKR</td></tr>
-                    <tr><td>Booking charges</td><td class="text-end">{{ bookings_total }} PKR</td></tr>
-                    <tr><th>Total income</th><th class="text-end">{{ total_income }} PKR</th></tr>
-                    <tr><td>Expenses</td><td class="text-end">&minus; {{ expenses_total }} PKR</td></tr>
-                    <tr><td>Employee salaries (active staff, per month)</td><td class="text-end">&minus; {{ salaries_total }} PKR</td></tr>
-                    <tr><th>Total outgoing</th><th class="text-end">&minus; {{ total_outgoing }} PKR</th></tr>
-                </tbody>
-            </table>
+    {% if can_access("complaints") %}
+    <div class="priority-card is-danger">
+        <div>
+            <div class="priority-head">
+                <h3 class="priority-title">{{ icon("alert-circle") }} Open Complaints</h3>
+                {{ status_pill("OPEN") }}
+            </div>
+            <p class="priority-metric tnum">{{ open_complaints }} open</p>
+            <p class="priority-sub">Resident issues currently awaiting assignment or resolution.</p>
         </div>
-        <a href="{{ url_for('expenses_page') }}" class="btn btn-sm btn-outline-primary mt-2">View Expenses</a>
+        <div>
+            <a href="{{ url_for('complaints_page') }}" class="btn btn-sm btn-primary">Review Complaints {{ icon("arrow-right", "icon-sm") }}</a>
+        </div>
     </div>
-</div>
+    {% endif %}
+</section>
 {% endif %}
 
-<div class="row g-3 mt-1">
-    {% if can_access("visitors") %}
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5><i class="bi bi-person-check text-success"></i> Recent Visitors</h5>
-                <div class="table-responsive">
-                    <table class="table table-sm">
-                        <thead><tr><th>Visitor</th><th>Purpose</th><th>Entry</th><th>House</th></tr></thead>
-                        <tbody>
-                            {% for v in recent_visitors %}
-                            <tr>
-                                <td>{{ v.visitor_name }}</td>
-                                <td>{{ v.purpose }}</td>
-                                <td>{{ v.entry_time }}</td>
-                                <td>House {{ v.house_no }}, {{ v.block_name }}</td>
-                            </tr>
-                            {% else %}
-                            <tr><td colspan="4" class="text-center">No visitors recorded.</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                <a href="{{ url_for('visitors_page') }}" class="btn btn-sm btn-outline-primary">View Visitors</a>
-            </div>
-        </div>
+{% if can_access("expenses") %}
+{% set max_flow = [total_income, total_outgoing, 1] | max %}
+{% set bills_pct = (bills_total / max_flow * 100) | round(1) %}
+{% set bookings_pct = (bookings_total / max_flow * 100) | round(1) %}
+{% set expenses_pct = (expenses_total / max_flow * 100) | round(1) %}
+{% set salaries_pct = (salaries_total / max_flow * 100) | round(1) %}
+<section class="card finance-card" aria-label="Financial overview">
+    <div class="card-header">
+        <h3 class="card-title">{{ icon("trending-up") }} Income vs Outgoing</h3>
+        <a href="{{ url_for('expenses_page') }}" class="btn btn-sm btn-secondary">Manage Expenses</a>
     </div>
-    {% endif %}
-    {% if can_access("complaints") %}
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5><i class="bi bi-chat-left-text text-danger"></i> Recent Complaints</h5>
-                <div class="table-responsive">
-                    <table class="table table-sm">
-                        <thead><tr><th>ID</th><th>Category</th><th>Status</th><th>House</th></tr></thead>
-                        <tbody>
-                            {% for c in recent_complaints %}
-                            <tr>
-                                <td>{{ c.complaint_id }}</td>
-                                <td>{{ c.category }}</td>
-                                <td>{{ c.status }}</td>
-                                <td>House {{ c.house_no }}, {{ c.block_name }}</td>
-                            </tr>
-                            {% else %}
-                            <tr><td colspan="4" class="text-center">No complaints recorded.</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                <a href="{{ url_for('complaints_page') }}" class="btn btn-sm btn-outline-primary">View Complaints</a>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-</div>
-
-<div class="card mt-3">
     <div class="card-body">
-        <h5><i class="bi bi-lightning-charge text-warning"></i> Quick Actions</h5>
-        <p class="text-muted mb-3">The most common tasks, one click away.</p>
-        <div class="d-flex flex-wrap gap-2">
-            {% if can_access("owners", "full") %}<a href="{{ url_for('register_owner') }}" class="btn btn-sm btn-primary">Add Owner</a>{% endif %}
-            {% if can_access("houses", "full") %}<a href="{{ url_for('register_house') }}" class="btn btn-sm btn-primary">Add House</a>{% endif %}
-            {% if can_access("leases", "full") %}<a href="{{ url_for('register_lease') }}" class="btn btn-sm btn-primary">Add Lease</a>{% endif %}
-            {% if can_access("visitors", "full") %}<a href="{{ url_for('register_visitor') }}" class="btn btn-sm btn-primary">Add Visitor</a>{% endif %}
-            {% if can_access("bills", "full") %}<a href="{{ url_for('register_bill') }}" class="btn btn-sm btn-primary">Add Bill</a>{% endif %}
-            {% if can_access("complaints", "full") %}<a href="{{ url_for('register_complaint') }}" class="btn btn-sm btn-primary">Add Complaint</a>{% endif %}
-            {% if can_access("bookings", "full") %}<a href="{{ url_for('register_booking') }}" class="btn btn-sm btn-primary">Add Booking</a>{% endif %}
-            {% if can_access("expenses", "full") %}<a href="{{ url_for('register_expense') }}" class="btn btn-sm btn-primary">Add Expense</a>{% endif %}
+        <div class="finance-headline">
+            <div>
+                <div class="text-muted text-xs">Net Earning (All Time)</div>
+                <p class="finance-net tnum {% if net_earning < 0 %}text-danger{% else %}text-success{% endif %}">{{ net_earning }} PKR</p>
+            </div>
+            <div class="d-flex gap-3">
+                <div>
+                    <div class="text-muted text-xs">Total Income</div>
+                    <strong class="tnum">{{ total_income }} PKR</strong>
+                </div>
+                <div>
+                    <div class="text-muted text-xs">Total Outgoing</div>
+                    <strong class="tnum">{{ total_outgoing }} PKR</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="finance-layout">
+            <div class="finance-chart-box">
+                <div class="finance-bar-group">
+                    <div>
+                        <div class="bar-row-head">
+                            <span>Income</span>
+                            <span class="tnum">{{ total_income }} PKR</span>
+                        </div>
+                        <div class="bar-track" role="img" aria-label="Income breakdown bar">
+                            <div class="bar-seg bar-seg-income-a" data-bar-width="{{ bills_pct }}" title="Maintenance Bills: {{ bills_total }} PKR"></div>
+                            <div class="bar-seg bar-seg-income-b" data-bar-width="{{ bookings_pct }}" title="Bookings: {{ bookings_total }} PKR"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="bar-row-head">
+                            <span>Outgoing</span>
+                            <span class="tnum">{{ total_outgoing }} PKR</span>
+                        </div>
+                        <div class="bar-track" role="img" aria-label="Outgoing breakdown bar">
+                            <div class="bar-seg bar-seg-out-a" data-bar-width="{{ expenses_pct }}" title="Expenses: {{ expenses_total }} PKR"></div>
+                            <div class="bar-seg bar-seg-out-b" data-bar-width="{{ salaries_pct }}" title="Active Salaries: {{ salaries_total }} PKR"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-legend">
+                    <span class="legend-item"><span class="legend-dot legend-dot-a"></span> Bills</span>
+                    <span class="legend-item"><span class="legend-dot legend-dot-b"></span> Bookings</span>
+                    <span class="legend-item"><span class="legend-dot legend-dot-c"></span> Expenses</span>
+                    <span class="legend-item"><span class="legend-dot legend-dot-d"></span> Active Salaries</span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <tbody>
+                        <tr><td>Maintenance bills</td><td class="text-end tnum">{{ bills_total }} PKR</td></tr>
+                        <tr><td>Booking charges</td><td class="text-end tnum">{{ bookings_total }} PKR</td></tr>
+                        <tr><th>Total income</th><th class="text-end tnum">{{ total_income }} PKR</th></tr>
+                        <tr><td>Expenses</td><td class="text-end tnum">&minus; {{ expenses_total }} PKR</td></tr>
+                        <tr><td>Employee salaries (active, /mo)</td><td class="text-end tnum">&minus; {{ salaries_total }} PKR</td></tr>
+                        <tr><th>Total outgoing</th><th class="text-end tnum">&minus; {{ total_outgoing }} PKR</th></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
-</div>
+</section>
+{% endif %}
 
+<section class="activity-grid" aria-label="Recent society activity">
+    {% if can_access("visitors") %}
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">{{ icon("shield-check") }} Recent Visitors</h3>
+            <a href="{{ url_for('visitors_page') }}" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+        <div class="card-body">
+            {% if recent_visitors %}
+            <ul class="timeline-list">
+                {% for v in recent_visitors %}
+                <li class="timeline-item">
+                    {{ avatar(v.visitor_name) }}
+                    <div class="timeline-body">
+                        <div class="timeline-row">
+                            <span class="timeline-title">{{ v.visitor_name }}</span>
+                            {% if v.exit_time %}
+                            {{ status_pill("CLOSED") }}
+                            {% else %}
+                            {{ status_pill("ACTIVE") }}
+                            {% endif %}
+                        </div>
+                        <div class="timeline-meta">
+                            {{ v.purpose }} &middot; House {{ v.house_no }}, {{ v.block_name }} &middot; <span class="tnum">{{ v.entry_time }}</span>
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            {{ empty_state("No visitors yet", "Visitor gate entries will appear here once logged.", url_for('register_visitor') if can_access('visitors', 'full') else None, "Log Visitor") }}
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if can_access("complaints") %}
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">{{ icon("message-square-warning") }} Recent Complaints</h3>
+            <a href="{{ url_for('complaints_page') }}" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+        <div class="card-body">
+            {% if recent_complaints %}
+            <ul class="timeline-list">
+                {% for c in recent_complaints %}
+                <li class="timeline-item">
+                    <span class="kpi-icon">{{ icon("wrench", "icon-sm") }}</span>
+                    <div class="timeline-body">
+                        <div class="timeline-row">
+                            <span class="timeline-title">#{{ c.complaint_id }} &middot; {{ c.category }}</span>
+                            {{ status_pill(c.status) }}
+                        </div>
+                        <div class="timeline-meta">
+                            House {{ c.house_no }}, {{ c.block_name }} &middot; <span class="tnum">{{ c.date_reported }}</span>
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            {{ empty_state("All clear", "No recent complaints have been filed.", url_for('register_complaint') if can_access('complaints', 'full') else None, "New Complaint") }}
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 {% endblock %}
