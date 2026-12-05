@@ -3847,8 +3847,35 @@ def fetch_resident_form_options():
         with connection.cursor() as cursor:
 
             cursor.execute("""
-                SELECT h.HOUSE_ID, h.HOUSE_NO, h.STREET_NUMBER, h.BLOCK_NAME,
-                       TRIM(o.FIRST_NAME || ' ' || o.LAST_NAME), o.CNIC_NUMBER, o.MOBILE_NUMBER
+                SELECT h.HOUSE_ID,
+                       h.HOUSE_NO,
+                       h.STREET_NUMBER,
+                       h.BLOCK_NAME,
+                       TRIM(o.FIRST_NAME || ' ' || o.LAST_NAME),
+                       o.CNIC_NUMBER,
+                       o.MOBILE_NUMBER,
+                       h.CONSTRUCTION_STATUS,
+                       h.OCCUPANCY_STATUS,
+                       CASE
+                           WHEN EXISTS (
+                               SELECT 1
+                               FROM RESIDENT r
+                               WHERE r.HOUSE_ID = h.HOUSE_ID
+                                 AND r.MOVE_OUT_DATE IS NULL
+                                 AND r.RELATION_TYPE IN ('OWNER', 'TENANT')
+                           )
+                           THEN 1
+                           ELSE 0
+                       END AS HAS_PRIMARY_RESIDENT,
+                       (
+                           SELECT MAX(l.TENANT_ID)
+                           FROM LEASE l
+                           WHERE l.HOUSE_ID = h.HOUSE_ID
+                             AND l.LEASE_STATUS = 'ACTIVE'
+                             AND TRUNC(SYSDATE) BETWEEN
+                                 TRUNC(l.LEASE_START_DATE)
+                                 AND TRUNC(l.LEASE_END_DATE)
+                       ) AS ACTIVE_LEASE_TENANT_ID
                 FROM HOUSE h
                 LEFT JOIN OWNER o ON h.OWNER_ID = o.OWNER_ID
                 ORDER BY h.BLOCK_NAME, h.STREET_NUMBER, h.HOUSE_NO
@@ -3857,10 +3884,14 @@ def fetch_resident_form_options():
             houses = [
                 {
                     "id": row[0],
-              "label": f"{row[1]}, Street {row[2]}, {row[3]}",
-              "owner_name": row[4] or "",
-              "owner_cnic": row[5] or "",
-              "owner_contact": row[6] or "",
+                    "label": f"{row[1]}, Street {row[2]}, {row[3]}",
+                    "owner_name": row[4] or "",
+                    "owner_cnic": row[5] or "",
+                    "owner_contact": row[6] or "",
+                    "construction_status": row[7],
+                    "occupancy_status": row[8],
+                    "has_primary_resident": bool(row[9]),
+                    "active_lease_tenant_id": row[10],
                 }
                 for row in cursor.fetchall()
             ]
@@ -3979,7 +4010,7 @@ def register_resident():
 
                         # Lock the selected house while registering.
                         cursor.execute("""
-                            SELECT OWNER_ID
+                            SELECT OWNER_ID, CONSTRUCTION_STATUS
                             FROM HOUSE
                             WHERE HOUSE_ID = :id
                             FOR UPDATE
@@ -3989,6 +4020,9 @@ def register_resident():
 
                         if house_row is None:
                             error = "Selected house no longer exists."
+
+                        elif house_row[1] != "HOUSE":
+                            error = "The selected house must be fully constructed."
 
                         else:
                             house_owner_id = house_row[0]

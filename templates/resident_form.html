@@ -35,7 +35,7 @@
                         <div class="field-float">
                             <select id="relation_type" name="relation_type" class="form-select" required>
                                 <option value="">Select Relation Type</option>
-                                {% for role in ["OWNER", "TENANT"] %}
+                                {% for role in ["OWNER", "TENANT", "FAMILY_MEMBER", "OTHER"] %}
                                 <option value="{{ role }}" {% if values.relation_type == role %}selected{% endif %}>{{ role | replace("_", " ") }}</option>
                                 {% endfor %}
                             </select>
@@ -49,11 +49,19 @@
                             <select id="house_id" name="house_id" class="form-select" required>
                                 <option value="">Select House</option>
                                 {% for house in houses %}
-                                <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
+                                <option value="{{ house.id }}"
+                                        data-construction="{{ house.construction_status }}"
+                                        data-occupancy="{{ house.occupancy_status }}"
+                                        data-has-primary="{{ '1' if house.has_primary_resident else '0' }}"
+                                        data-lease-tenant="{{ house.active_lease_tenant_id if house.active_lease_tenant_id is not none else '' }}"
+                                        {% if values.house_id == house.id|string %}selected{% endif %}>
+                                    {{ house.label }} ({{ house.occupancy_status }})
+                                </option>
                                 {% endfor %}
                             </select>
                             <label for="house_id">House *</label>
                         </div>
+                        <div id="house-eligibility-message" class="field-hint" role="status" aria-live="polite" hidden></div>
                         <div class="field-error"></div>
                     </div>
 
@@ -129,63 +137,8 @@
 {% endblock %}
 
 {% block scripts %}
+<script id="resident-houses-data" type="application/json">{{ houses | tojson }}</script>
+<script id="resident-tenants-data" type="application/json">{{ tenants | tojson }}</script>
 <script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
-<script>
-  const housesData = JSON.parse('{{ houses | tojson | safe }}');
-  const tenantsData = JSON.parse('{{ tenants | tojson | safe }}');
-
-  const houseSelect = document.querySelector('[name="house_id"]');
-  const relationSelect = document.querySelector('[name="relation_type"]');
-  const tenantSelect = document.querySelector('[name="tenant_id"]');
-  const nameInput = document.querySelector('[name="full_name"]');
-  const cnicInput = document.querySelector('[name="cnic_number"]');
-  const contactInput = document.querySelector('[name="contact_number"]');
-
-  let wasAutoFilled = false;
-
-  function handleAutoFill() {
-    const selectedRole = relationSelect.value;
-
-    if (selectedRole === "OWNER" && houseSelect.value) {
-      if (tenantSelect) {
-        tenantSelect.value = "";
-        tenantSelect.disabled = true;
-      }
-      const house = housesData.find(h => String(h.id) === String(houseSelect.value));
-      if (house) {
-        nameInput.value = house.owner_name;
-        cnicInput.value = house.owner_cnic;
-        contactInput.value = house.owner_contact;
-        wasAutoFilled = true;
-        return;
-      }
-    } else if (tenantSelect) {
-      tenantSelect.disabled = false;
-    }
-
-    if (selectedRole === "TENANT" && tenantSelect && tenantSelect.value) {
-      const tenant = tenantsData.find(t => String(t.id) === String(tenantSelect.value));
-      if (tenant) {
-        nameInput.value = tenant.name;
-        cnicInput.value = tenant.cnic;
-        contactInput.value = tenant.contact;
-        wasAutoFilled = true;
-        return;
-      }
-    }
-
-    if (wasAutoFilled) {
-      nameInput.value = "";
-      cnicInput.value = "";
-      contactInput.value = "";
-      wasAutoFilled = false;
-    }
-  }
-
-  houseSelect.addEventListener("change", handleAutoFill);
-  relationSelect.addEventListener("change", handleAutoFill);
-  if (tenantSelect) {
-    tenantSelect.addEventListener("change", handleAutoFill);
-  }
-</script>
+<script src="{{ url_for('static', filename='js/resident-form.js') }}" defer></script>
 {% endblock %}
