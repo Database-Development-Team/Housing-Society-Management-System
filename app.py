@@ -6255,7 +6255,7 @@ def edit_lease(lease_id):
                                     "valid date range."
                                 )
 
-                            elif construction_status != "COMPLETED":
+                            elif construction_status != "HOUSE":
                                 error = (
                                     "The house must be "
                                     "fully constructed."

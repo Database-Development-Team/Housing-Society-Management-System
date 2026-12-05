@@ -1,5 +1,5 @@
 -- ============================================================
--- HSMS — MIGRATION SCRIPT (Oracle 11g XE)
+-- HSMS - MIGRATION SCRIPT (Oracle 11g XE)
 -- Upgrade an EXISTING database to the latest version
 -- WITHOUT dropping tables or re-running schema.sql.
 --
@@ -7,11 +7,14 @@
 -- Run it section by section (F5 / Run Script), and
 -- COMMIT after each section. If one statement reports
 --   ORA-00904 (column does not exist)
---   ORA-00955 (table already exists)
+--   ORA-00955 (name is already used by an existing object)
 --   ORA-02443 (constraint does not exist)
--- that step was already done — skip it and continue.
+--   ORA-02264 (constraint name already used)
+-- that step was already done - skip it and continue.
 -- Do NOT run schema.sql again: it would try to
 -- re-create tables that already exist.
+--
+-- Sections 6b, 7 and 8 can be re-run safely.
 -- ============================================================
 
 -- ------------------------------------------------------------
@@ -26,13 +29,14 @@ CREATE TABLE MAINTENANCE_BILL_BAK AS SELECT * FROM MAINTENANCE_BILL;
 COMMIT;
 
 -- ------------------------------------------------------------
--- 0b. CHECKS — read-only, run first to see what you have
+-- 0b. CHECKS - read-only, run first to see what you have
 -- ------------------------------------------------------------
 SELECT COUNT(*) AS TENANTS FROM TENANT;
 SELECT COUNT(*) AS VEHICLES FROM VEHICLE;
 SELECT COUNT(*) AS EMPLOYEES FROM EMPLOYEE;
 SELECT COUNT(*) AS BILLS FROM MAINTENANCE_BILL;
 SELECT DISTINCT SHIFT_TIMING FROM EMPLOYEE;
+SELECT DISTINCT CONSTRUCTION_STATUS FROM HOUSE;
 SELECT MAX(VISITOR_ID) AS MAX_VISITOR FROM VISITOR;
 SELECT MAX(EMPLOYEE_ID) AS MAX_EMPLOYEE FROM EMPLOYEE;
 SELECT MAX(FACILITY_ID) AS MAX_FACILITY FROM FACILITY;
@@ -41,14 +45,14 @@ SELECT MAX(COMPLAINT_ID) AS MAX_COMPLAINT FROM COMPLAINT;
 SELECT MAX(BOOKING_ID) AS MAX_BOOKING FROM BOOKING;
 
 -- ------------------------------------------------------------
--- 1. TENANTS — remove address proof
+-- 1. TENANTS - remove address proof
 --    Drops only that one column. No tenant rows are deleted.
 -- ------------------------------------------------------------
 ALTER TABLE TENANT DROP COLUMN ADDRESS_PROOF;
 COMMIT;
 
 -- ------------------------------------------------------------
--- 2. VEHICLES — remove parking sticker information
+-- 2. VEHICLES - remove parking sticker information
 --    Drops the unique constraint first, then the two columns.
 --    No vehicle rows are deleted.
 -- ------------------------------------------------------------
@@ -58,13 +62,13 @@ ALTER TABLE VEHICLE DROP COLUMN STICKER_EXPIRY_DATE;
 COMMIT;
 
 -- ------------------------------------------------------------
--- 3. EMPLOYEES — shift timing becomes DAY / NIGHT only
+-- 3. EMPLOYEES - shift timing becomes DAY / NIGHT only
 --    Step A: clean the existing values FIRST.
 --    NULL becomes DAY. Anything that looks like a night
 --    shift becomes NIGHT. Everything else becomes DAY.
 --    Step B: only then shrink the column and add the check.
 --    If Step B fails, a value is still longer than 10
---    characters or is not DAY/NIGHT — re-run the SELECT
+--    characters or is not DAY/NIGHT - re-run the SELECT
 --    DISTINCT in section 0b and fix that row first.
 -- ------------------------------------------------------------
 UPDATE EMPLOYEE
@@ -95,8 +99,8 @@ ALTER TABLE EMPLOYEE ADD CONSTRAINT CHK_EMPLOYEE_SHIFT
 COMMIT;
 
 -- ------------------------------------------------------------
--- 4. LOGIN — new APP_USER table (new table only, nothing dropped)
---    If ORA-00955 appears, the table already exists — skip it.
+-- 4. LOGIN - new APP_USER table (new table only, nothing dropped)
+--    If ORA-00955 appears, the table already exists - skip it.
 -- ------------------------------------------------------------
 CREATE TABLE APP_USER
 (
@@ -128,24 +132,31 @@ CREATE TABLE APP_USER
 );
 COMMIT;
 
--- Demo logins (passwords are hashed, never stored in plain text):
+-- Demo logins (passwords are hashed, never stored in plain text).
+-- Each insert is skipped if that username already exists.
 
 INSERT INTO APP_USER (USER_ID, USERNAME, PASSWORD_HASH, FULL_NAME, ROLE, STATUS)
-VALUES (1, 'admin', 'scrypt:32768:8:1$TbqN8HkkJqSRhcda$98ad5bce7acef20dc7044f98be06ee08d3e4331d24a70e7c60d6c74b641017f1b5bd284d744645db297a66762b98ada8575e600c360b1ad73a491bc60741acec', 'Society Admin', 'ADMIN', 'ACTIVE');
+SELECT 1, 'admin', 'scrypt:32768:8:1$TbqN8HkkJqSRhcda$98ad5bce7acef20dc7044f98be06ee08d3e4331d24a70e7c60d6c74b641017f1b5bd284d744645db297a66762b98ada8575e600c360b1ad73a491bc60741acec', 'Society Admin', 'ADMIN', 'ACTIVE'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM APP_USER WHERE USERNAME = 'admin');
 
 INSERT INTO APP_USER (USER_ID, USERNAME, PASSWORD_HASH, FULL_NAME, ROLE, STATUS)
-VALUES (2, 'security', 'scrypt:32768:8:1$46U9DA6uFXlA5Xsa$9bf6045d965918c5cbfa9cfabb7ab64406c002c502b10ff1ebb9c697f6ca2003404fc5d242cc41b6d8b75235ae4b6409942bb3bbcd3e79593271e533b117d452', 'Gate Security', 'SECURITY', 'ACTIVE');
+SELECT 2, 'security', 'scrypt:32768:8:1$46U9DA6uFXlA5Xsa$9bf6045d965918c5cbfa9cfabb7ab64406c002c502b10ff1ebb9c697f6ca2003404fc5d242cc41b6d8b75235ae4b6409942bb3bbcd3e79593271e533b117d452', 'Gate Security', 'SECURITY', 'ACTIVE'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM APP_USER WHERE USERNAME = 'security');
 
 INSERT INTO APP_USER (USER_ID, USERNAME, PASSWORD_HASH, FULL_NAME, ROLE, STATUS)
-VALUES (3, 'staff', 'scrypt:32768:8:1$LW8jRP41npcrxzJR$b7503f64a5394f766a8d4e487fd21b3168e120a50f592691b84b17c98fbd45d6cc1cbf72efc511edb36c7e66bbb62645508a7edcdf973a4cf40267d18fe29579', 'Maintenance Staff', 'STAFF', 'ACTIVE');
+SELECT 3, 'staff', 'scrypt:32768:8:1$LW8jRP41npcrxzJR$b7503f64a5394f766a8d4e487fd21b3168e120a50f592691b84b17c98fbd45d6cc1cbf72efc511edb36c7e66bbb62645508a7edcdf973a4cf40267d18fe29579', 'Maintenance Staff', 'STAFF', 'ACTIVE'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM APP_USER WHERE USERNAME = 'staff');
 COMMIT;
 
 -- ------------------------------------------------------------
--- 5. MISSING SEQUENCES — create only if they do not exist
+-- 5. MISSING SEQUENCES - create only if they do not exist
 --    Each one starts at MAX(id) + 1 in its table, so it can
 --    never generate an ID that already exists. Existing
 --    sequences (OWNER, HOUSE, RESIDENT, TENANT, LEASE,
---    VEHICLE) are NOT touched — do not drop/re-create them.
+--    VEHICLE) are NOT touched - do not drop/re-create them.
 -- ------------------------------------------------------------
 DECLARE
     v_exists NUMBER;
@@ -247,7 +258,7 @@ END;
 COMMIT;
 
 -- ------------------------------------------------------------
--- 6. BILLS — recalculate existing bills at the fixed rate
+-- 6. BILLS - recalculate existing bills at the fixed rate
 --    500 PKR per marla per month, due on the 15th.
 --    This only changes TOTAL_AMOUNT and DUE_DATE on bills
 --    that already exist. It deletes no bills.
@@ -265,10 +276,10 @@ WHERE EXISTS (
 COMMIT;
 
 -- ------------------------------------------------------------
--- 6b. SOCIETY FEE — new SOCIETY_SETTING table (new table only)
+-- 6b. SOCIETY FEE - new SOCIETY_SETTING table (new table only)
 --     No schema change is needed for the login roles: the
 --     role rules live in app.py, APP_USER already has ROLE.
---     If ORA-00955 appears, the table already exists — skip it.
+--     If ORA-00955 appears, the table already exists - skip it.
 -- ------------------------------------------------------------
 CREATE TABLE SOCIETY_SETTING
 (
@@ -284,53 +295,20 @@ CREATE TABLE SOCIETY_SETTING
         PRIMARY KEY (SETTING_KEY)
 );
 
+-- Skipped automatically if the fee row already exists.
 INSERT INTO SOCIETY_SETTING (SETTING_KEY, SETTING_VALUE, UPDATED_AT, UPDATED_BY)
-VALUES ('FEE_PER_MARLA', '500', SYSDATE, 'admin');
+SELECT 'FEE_PER_MARLA', '500', SYSDATE, 'admin'
+FROM DUAL
+WHERE NOT EXISTS (
+    SELECT 1 FROM SOCIETY_SETTING WHERE SETTING_KEY = 'FEE_PER_MARLA'
+);
 COMMIT;
 -- The admin can change this later on the Settings page.
 -- Changing it affects NEW bills only, never existing bills.
 
 -- ------------------------------------------------------------
--- 7. VERIFY — run these and check the results
--- ------------------------------------------------------------
-SELECT COLUMN_NAME, DATA_TYPE, DATA_LENGTH
-FROM USER_TAB_COLUMNS
-WHERE TABLE_NAME IN ('TENANT', 'VEHICLE', 'EMPLOYEE', 'APP_USER')
-ORDER BY TABLE_NAME, COLUMN_ID;
-
-SELECT SEQUENCE_NAME
-FROM USER_SEQUENCES
-WHERE SEQUENCE_NAME LIKE 'SEQ_%'
-ORDER BY SEQUENCE_NAME;
-
-SELECT USERNAME, FULL_NAME, ROLE, STATUS FROM APP_USER;
-
-SELECT B.BILL_ID, B.HOUSE_ID, H.SIZE_IN_MARLA, B.TOTAL_AMOUNT, B.DUE_DATE
-FROM MAINTENANCE_BILL B
-JOIN HOUSE H ON H.HOUSE_ID = B.HOUSE_ID
-ORDER BY B.BILL_ID;
-
-SELECT DISTINCT SHIFT_TIMING FROM EMPLOYEE;
-
--- ------------------------------------------------------------
--- 7. Update Construction status in House
--- ------------------------------------------------------------
-
-ALTER TABLE HOUSE DROP CONSTRAINT chk_house_construction_status;
-
-UPDATE HOUSE 
-SET CONSTRUCTION_STATUS = 'HOUSE' 
-WHERE CONSTRUCTION_STATUS NOT IN ('HOUSE', 'UNDER_CONSTRUCTION', 'PLOT') 
-   OR CONSTRUCTION_STATUS IS NULL;
-
-COMMIT;
-
-ALTER TABLE HOUSE ADD CONSTRAINT chk_house_construction_status 
-CHECK (CONSTRUCTION_STATUS IN ('HOUSE', 'UNDER_CONSTRUCTION', 'PLOT'));
-
--- ------------------------------------------------------------
--- 6c. EXPENSES — new EXPENSE table (new table only, nothing dropped)
---     If ORA-00955 appears, the table already exists — skip it.
+-- 7. EXPENSES - new EXPENSE table (new table only, nothing dropped)
+--    If ORA-00955 appears, the table already exists - skip it.
 -- ------------------------------------------------------------
 CREATE TABLE EXPENSE
 (
@@ -351,7 +329,6 @@ CREATE TABLE EXPENSE
         CHECK (AMOUNT > 0)
 );
 
-
 DECLARE
     v_exists NUMBER;
     v_next   NUMBER;
@@ -369,20 +346,48 @@ END;
 /
 COMMIT;
 
--- Sample expenses (skip these three INSERTs if you do not want
--- sample data in the live database).
+-- Sample expenses (delete these three INSERTs if you do not want
+-- sample data in the live database). Each is skipped if its ID exists.
 INSERT INTO EXPENSE (EXPENSE_ID, EXPENSE_DATE, CATEGORY, DESCRIPTION, AMOUNT)
-VALUES (1, TRUNC(SYSDATE) - 10, 'Maintenance', 'Repair of street lights in Block A', 12000);
+SELECT 1, TRUNC(SYSDATE) - 10, 'Maintenance', 'Repair of street lights in Block A', 12000
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM EXPENSE WHERE EXPENSE_ID = 1);
 
 INSERT INTO EXPENSE (EXPENSE_ID, EXPENSE_DATE, CATEGORY, DESCRIPTION, AMOUNT)
-VALUES (2, TRUNC(SYSDATE) - 5, 'Cleaning', 'Monthly cleaning supplies for common areas', 8000);
+SELECT 2, TRUNC(SYSDATE) - 5, 'Cleaning', 'Monthly cleaning supplies for common areas', 8000
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM EXPENSE WHERE EXPENSE_ID = 2);
 
 INSERT INTO EXPENSE (EXPENSE_ID, EXPENSE_DATE, CATEGORY, DESCRIPTION, AMOUNT)
-VALUES (3, TRUNC(SYSDATE) - 2, 'Security', 'CCTV camera repair at main gate', 15000);
+SELECT 3, TRUNC(SYSDATE) - 2, 'Security', 'CCTV camera repair at main gate', 15000
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM EXPENSE WHERE EXPENSE_ID = 3);
 COMMIT;
 
 -- ------------------------------------------------------------
--- 7. VERIFY — run these and check the results
+-- 8. HOUSE construction status
+--    Old values:  COMPLETED, UNDER_CONSTRUCTION, RENOVATING
+--    New values:  HOUSE,     UNDER_CONSTRUCTION, PLOT
+--    COMPLETED -> HOUSE, RENOVATING -> UNDER_CONSTRUCTION.
+--    Safe to re-run: the updates change nothing the second time.
+-- ------------------------------------------------------------
+ALTER TABLE HOUSE DROP CONSTRAINT CHK_HOUSE_CONSTRUCTION_STATUS;
+
+UPDATE HOUSE SET CONSTRUCTION_STATUS = 'HOUSE'
+WHERE CONSTRUCTION_STATUS = 'COMPLETED';
+
+UPDATE HOUSE SET CONSTRUCTION_STATUS = 'UNDER_CONSTRUCTION'
+WHERE CONSTRUCTION_STATUS = 'RENOVATING';
+COMMIT;
+
+ALTER TABLE HOUSE MODIFY CONSTRUCTION_STATUS DEFAULT 'HOUSE';
+
+ALTER TABLE HOUSE ADD CONSTRAINT CHK_HOUSE_CONSTRUCTION_STATUS
+    CHECK (CONSTRUCTION_STATUS IN ('HOUSE', 'UNDER_CONSTRUCTION', 'PLOT'));
+COMMIT;
+
+-- ------------------------------------------------------------
+-- 9. VERIFY - run these and check the results
 -- ------------------------------------------------------------
 SELECT COLUMN_NAME, DATA_TYPE, DATA_LENGTH
 FROM USER_TAB_COLUMNS
@@ -402,3 +407,13 @@ JOIN HOUSE H ON H.HOUSE_ID = B.HOUSE_ID
 ORDER BY B.BILL_ID;
 
 SELECT DISTINCT SHIFT_TIMING FROM EMPLOYEE;
+
+-- Construction status: only HOUSE / UNDER_CONSTRUCTION / PLOT may appear.
+SELECT CONSTRUCTION_STATUS, COUNT(*) AS HOUSES
+FROM HOUSE
+GROUP BY CONSTRUCTION_STATUS;
+
+-- The default must show 'HOUSE'.
+SELECT DATA_DEFAULT
+FROM USER_TAB_COLUMNS
+WHERE TABLE_NAME = 'HOUSE' AND COLUMN_NAME = 'CONSTRUCTION_STATUS';
