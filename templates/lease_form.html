@@ -11,10 +11,17 @@
     <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endif %}
 
-    {% if not houses or not tenants %}
+    {% if not houses %}
     <div class="alert alert-warning">
         {{ icon("alert-triangle") }}
-        <div>At least one registered house and one registered tenant are required before creating a lease.</div>
+        <div>No eligible houses are available. A house must be fully constructed, vacant, and have no active lease or residents.</div>
+    </div>
+    {% endif %}
+
+    {% if not tenants %}
+    <div class="alert alert-warning">
+        {{ icon("alert-triangle") }}
+        <div>At least one registered tenant is required before creating a lease.</div>
     </div>
     {% endif %}
 
@@ -32,13 +39,17 @@
                 <div class="form-grid">
                     <div class="field-group">
                         <div class="field-float">
-                            <select id="house_id" name="house_id" class="form-select" required>
+                            <select id="house_id" name="house_id" class="form-select" {% if not houses %}disabled{% endif %} required>
+                                {% if houses %}
                                 <option value="">-- Select House --</option>
                                 {% for house in houses %}
                                 <option value="{{ house.house_id }}" {% if values.house_id == (house.house_id | string) %}selected{% endif %}>
-                                    House {{ house.house_no }} - {{ house.block_name }} - Street {{ house.street_number }} ({{ house.occupancy_status }})
+                                    House {{ house.house_no }} - {{ house.block_name }} - Street {{ house.street_number }}
                                 </option>
                                 {% endfor %}
+                                {% else %}
+                                <option value="">No eligible houses available</option>
+                                {% endif %}
                             </select>
                             <label for="house_id">Select House *</label>
                         </div>

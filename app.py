@@ -5489,18 +5489,32 @@ def fetch_lease_form_options():
     with get_connection() as connection:
         with connection.cursor() as cursor:
 
-            # Fetch available registered houses.
+            # Fetch eligible houses for a new lease.
             cursor.execute("""
                 SELECT
-                    HOUSE_ID,
-                    HOUSE_NO,
-                    STREET_NUMBER,
-                    BLOCK_NAME,
-                    OCCUPANCY_STATUS
-                FROM HOUSE
-                ORDER BY BLOCK_NAME,
-                         STREET_NUMBER,
-                         HOUSE_NO
+                    H.HOUSE_ID,
+                    H.HOUSE_NO,
+                    H.STREET_NUMBER,
+                    H.BLOCK_NAME,
+                    H.OCCUPANCY_STATUS
+                FROM HOUSE H
+                WHERE H.CONSTRUCTION_STATUS = 'HOUSE'
+                  AND H.OCCUPANCY_STATUS = 'VACANT'
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM LEASE L
+                      WHERE L.HOUSE_ID = H.HOUSE_ID
+                        AND L.LEASE_STATUS = 'ACTIVE'
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM RESIDENT R
+                      WHERE R.HOUSE_ID = H.HOUSE_ID
+                        AND R.MOVE_OUT_DATE IS NULL
+                  )
+                ORDER BY H.BLOCK_NAME,
+                         H.STREET_NUMBER,
+                         H.HOUSE_NO
             """)
 
             house_records = cursor.fetchall()
@@ -5683,7 +5697,9 @@ def register_lease():
                         # serialize registrations through
                         # this application workflow.
                         cursor.execute("""
-                            SELECT HOUSE_ID
+                            SELECT
+                                CONSTRUCTION_STATUS,
+                                OCCUPANCY_STATUS
                             FROM HOUSE
                             WHERE HOUSE_ID = :house_id
                             FOR UPDATE
@@ -5691,11 +5707,64 @@ def register_lease():
                             "house_id": house_id
                         })
 
-                        if cursor.fetchone() is None:
+                        house_row = cursor.fetchone()
+
+                        if house_row is None:
                             error = (
                                 "The selected house "
                                 "does not exist."
                             )
+
+                        else:
+                            construction_status, occupancy_status = house_row
+
+                            if construction_status != "HOUSE":
+                                error = (
+                                    "The selected house must be "
+                                    "fully constructed."
+                                )
+
+                            elif occupancy_status != "VACANT":
+                                error = (
+                                    "The selected house must be "
+                                    "vacant to register a lease."
+                                )
+
+                        # Ensure the house has no active lease.
+                        if error is None:
+
+                            cursor.execute("""
+                                SELECT COUNT(*)
+                                FROM LEASE
+                                WHERE HOUSE_ID = :house_id
+                                  AND LEASE_STATUS = 'ACTIVE'
+                            """, {
+                                "house_id": house_id
+                            })
+
+                            if cursor.fetchone()[0] > 0:
+                                error = (
+                                    "This house already has "
+                                    "an active lease."
+                                )
+
+                        # Ensure the house has no active residents.
+                        if error is None:
+
+                            cursor.execute("""
+                                SELECT COUNT(*)
+                                FROM RESIDENT
+                                WHERE HOUSE_ID = :house_id
+                                  AND MOVE_OUT_DATE IS NULL
+                            """, {
+                                "house_id": house_id
+                            })
+
+                            if cursor.fetchone()[0] > 0:
+                                error = (
+                                    "This house has active residents "
+                                    "and cannot be leased."
+                                )
 
                         # Validate the selected tenant.
                         if error is None:
