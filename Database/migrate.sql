@@ -129,9 +129,7 @@ CREATE TABLE APP_USER
 COMMIT;
 
 -- Demo logins (passwords are hashed, never stored in plain text):
---   admin    / Admin123    — Society Admin, ADMIN
---   security / Guard123    — Gate Security, SECURITY
---   staff    / Staff123    — Maintenance Staff, STAFF
+
 INSERT INTO APP_USER (USER_ID, USERNAME, PASSWORD_HASH, FULL_NAME, ROLE, STATUS)
 VALUES (1, 'admin', 'scrypt:32768:8:1$TbqN8HkkJqSRhcda$98ad5bce7acef20dc7044f98be06ee08d3e4331d24a70e7c60d6c74b641017f1b5bd284d744645db297a66762b98ada8575e600c360b1ad73a491bc60741acec', 'Society Admin', 'ADMIN', 'ACTIVE');
 

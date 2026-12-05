@@ -647,7 +647,6 @@ COMMIT;
 
 -- =====================================
 -- TABLE 14: APP_USER (demo logins)
--- Passwords are werkzeug hashes of Admin123 / Guard123 / Staff123.
 -- =====================================
 
 INSERT INTO APP_USER (USER_ID, USERNAME, PASSWORD_HASH, FULL_NAME, ROLE, STATUS)
