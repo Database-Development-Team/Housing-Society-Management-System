@@ -5,7 +5,14 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html, body {
+html {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background-color: var(--bg-canvas);
+}
+
+body {
     margin: 0;
     padding: 0;
     min-height: 100%;
@@ -13,9 +20,19 @@ html, body {
     font-size: 16px;
     line-height: 1.5;
     color: var(--text-primary);
-    background-color: var(--bg-canvas);
+    background-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("../img/society-bg.svg") center / cover no-repeat;
+    opacity: var(--bg-art-opacity);
 }
 
 a { color: var(--accent-text); text-decoration: none; }

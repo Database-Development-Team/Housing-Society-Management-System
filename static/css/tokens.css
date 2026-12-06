@@ -54,6 +54,10 @@
     --bg-subtle: #f1f5f9;
     --bg-hover: #f1f5f9;
     --bg-glass: rgba(255, 255, 255, 0.82);
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-border: var(--border-hairline);
+    --glass-blur: 12px;
+    --bg-art-opacity: 0.55;
     --bg-sidebar: #ffffff;
     --bg-sidebar-active: #eef2ff;
     --bg-backdrop: rgba(15, 23, 42, 0.45);
@@ -143,6 +147,9 @@
     --bg-subtle: #1e293b;
     --bg-hover: rgba(148, 163, 184, 0.09);
     --bg-glass: rgba(17, 24, 39, 0.80);
+    --glass-bg: rgba(17, 24, 39, 0.70);
+    --glass-border: var(--border-hairline);
+    --bg-art-opacity: 0.28;
     --bg-sidebar: #0d1321;
     --bg-sidebar-active: rgba(99, 102, 241, 0.16);
     --bg-backdrop: rgba(2, 6, 23, 0.72);
