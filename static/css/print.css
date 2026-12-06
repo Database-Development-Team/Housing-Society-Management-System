@@ -47,10 +47,15 @@
 
     .card,
     .dt-card,
-    .form-section-card {
+    .form-section-card,
+    .kpi-card,
+    .priority-card,
+    .quick-chip {
         box-shadow: none !important;
         border: 1px solid #cbd5e1 !important;
         background: #ffffff !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         break-inside: avoid;
     }
 
