@@ -41,6 +41,99 @@
     {% if can_access("expenses", "full") %}<a href="{{ url_for('register_expense') }}" class="quick-chip">{{ icon("plus", "icon-sm") }} Expense</a>{% endif %}
 </div>
 
+{% if can_access("bills") or can_access("complaints") or can_access("leases") %}
+<section class="priority-grid" aria-label="Priority attention items">
+    {% if can_access("bills") %}
+    <div class="priority-card {% if unpaid_count > 0 %}is-warning{% else %}is-clear{% endif %}">
+        <div>
+            <div class="priority-head">
+                <h3 class="priority-title">{{ icon("receipt") }} Unpaid Bills</h3>
+                {{ status_pill("PAID" if unpaid_count == 0 else "UNPAID") }}
+            </div>
+            {% if unpaid_count > 0 %}
+            <p class="priority-metric tnum">{{ unpaid_count }} unpaid</p>
+            <p class="priority-sub">Total outstanding: <strong class="tnum">{{ unpaid_total }} PKR</strong></p>
+            {% else %}
+            <div class="priority-clear">{{ icon("check-circle-2") }} All clear</div>
+            <p class="priority-sub">No unpaid maintenance bills at the moment.</p>
+            {% endif %}
+        </div>
+        <div>
+            <a href="{{ url_for('bills_page') }}" class="btn btn-sm btn-primary">Review Bills {{ icon("arrow-right", "icon-sm") }}</a>
+        </div>
+    </div>
+
+    <div class="priority-card {% if overdue_count > 0 %}is-danger{% else %}is-clear{% endif %}">
+        <div>
+            <div class="priority-head">
+                <h3 class="priority-title">{{ icon("clock-alert") }} Overdue Bills</h3>
+                {{ status_pill("PAID" if overdue_count == 0 else "UNPAID") }}
+            </div>
+            {% if overdue_count > 0 %}
+            <p class="priority-metric tnum">{{ overdue_count }} overdue</p>
+            <p class="priority-sub">Past due date total: <strong class="tnum">{{ overdue_total }} PKR</strong></p>
+            {% else %}
+            <div class="priority-clear">{{ icon("check-circle-2") }} All clear</div>
+            <p class="priority-sub">No unpaid bills are past their due date.</p>
+            {% endif %}
+        </div>
+        <div>
+            <a href="{{ url_for('bills_page') }}" class="btn btn-sm btn-primary">View Overdue {{ icon("arrow-right", "icon-sm") }}</a>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if can_access("complaints") %}
+    <div class="priority-card {% if open_complaints > 0 %}is-danger{% else %}is-clear{% endif %}">
+        <div>
+            <div class="priority-head">
+                <h3 class="priority-title">{{ icon("alert-circle") }} Open Complaints</h3>
+                {{ status_pill("RESOLVED" if open_complaints == 0 else "OPEN") }}
+            </div>
+            {% if open_complaints > 0 %}
+            <p class="priority-metric tnum">{{ open_complaints }} open</p>
+            <p class="priority-sub">Resident issues currently awaiting assignment or resolution.</p>
+            {% else %}
+            <div class="priority-clear">{{ icon("check-circle-2") }} All clear</div>
+            <p class="priority-sub">No open complaints awaiting resolution.</p>
+            {% endif %}
+        </div>
+        <div>
+            <a href="{{ url_for('complaints_page') }}" class="btn btn-sm btn-primary">Review Complaints {{ icon("arrow-right", "icon-sm") }}</a>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if can_access("leases") %}
+    <div class="priority-card {% if expiring_leases_count > 0 %}is-warning{% else %}is-clear{% endif %}">
+        <div>
+            <div class="priority-head">
+                <h3 class="priority-title">{{ icon("file-clock") }} Leases Ending Soon</h3>
+                {{ status_pill("ACTIVE" if expiring_leases_count == 0 else "PENDING") }}
+            </div>
+            {% if expiring_leases_count > 0 %}
+            <p class="priority-metric tnum">{{ expiring_leases_count }} ending in 30d</p>
+            <ul class="lease-mini-list">
+                {% for l in expiring_leases %}
+                <li class="lease-mini-item">
+                    <span>House {{ l.house_no }}, {{ l.block_name }} &middot; {{ l.tenant_name }}</span>
+                    <strong class="tnum">{{ l.end_date }}</strong>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="priority-clear">{{ icon("check-circle-2") }} All clear</div>
+            <p class="priority-sub">No active leases ending within the next 30 days.</p>
+            {% endif %}
+        </div>
+        <div>
+            <a href="{{ url_for('leases_page') }}" class="btn btn-sm btn-primary">Review Leases {{ icon("arrow-right", "icon-sm") }}</a>
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+
 <section class="kpi-grid" aria-label="Module metrics">
     {% for label, key, ic, endpoint, module, spark in [
         ("Owners", "owner", "user-check", "owners_page", "owners", "M2 22 L16 17 L30 19 L44 11 L58 13 L70 5"),
@@ -77,42 +170,6 @@
     {% endif %}
     {% endfor %}
 </section>
-
-{% if can_access("bills") or can_access("complaints") %}
-<section class="priority-grid" aria-label="Priority attention items">
-    {% if can_access("bills") %}
-    <div class="priority-card is-warning">
-        <div>
-            <div class="priority-head">
-                <h3 class="priority-title">{{ icon("receipt") }} Unpaid Maintenance Bills</h3>
-                {{ status_pill("UNPAID") }}
-            </div>
-            <p class="priority-metric tnum">{{ unpaid_count }} unpaid</p>
-            <p class="priority-sub">Total outstanding: <strong class="tnum">{{ unpaid_total }} PKR</strong></p>
-        </div>
-        <div>
-            <a href="{{ url_for('bills_page') }}" class="btn btn-sm btn-primary">Review Bills {{ icon("arrow-right", "icon-sm") }}</a>
-        </div>
-    </div>
-    {% endif %}
-
-    {% if can_access("complaints") %}
-    <div class="priority-card is-danger">
-        <div>
-            <div class="priority-head">
-                <h3 class="priority-title">{{ icon("alert-circle") }} Open Complaints</h3>
-                {{ status_pill("OPEN") }}
-            </div>
-            <p class="priority-metric tnum">{{ open_complaints }} open</p>
-            <p class="priority-sub">Resident issues currently awaiting assignment or resolution.</p>
-        </div>
-        <div>
-            <a href="{{ url_for('complaints_page') }}" class="btn btn-sm btn-primary">Review Complaints {{ icon("arrow-right", "icon-sm") }}</a>
-        </div>
-    </div>
-    {% endif %}
-</section>
-{% endif %}
 
 {% if can_access("expenses") %}
 {% set max_flow = [total_income, total_outgoing, 1] | max %}

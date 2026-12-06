@@ -182,7 +182,18 @@ def home():
     counts = {}
     unpaid_count = 0
     unpaid_total = Decimal("0")
+    overdue_count = 0
+    overdue_total = Decimal("0")
     open_complaints = 0
+    active_residents = 0
+    active_leases = 0
+    expiring_leases_count = 0
+    expiring_leases = []
+    occupancy_counts = {
+        "OWNER-OCCUPIED": 0,
+        "TENANT-OCCUPIED": 0,
+        "VACANT": 0,
+    }
     recent_visitors = []
     recent_complaints = []
     with get_connection() as connection:
@@ -205,11 +216,68 @@ def home():
             unpaid_count = row[0]
             unpaid_total = row[1]
             cursor.execute("""
+                SELECT COUNT(*), NVL(SUM(TOTAL_AMOUNT), 0)
+                FROM MAINTENANCE_BILL
+                WHERE PAYMENT_STATUS = 'UNPAID'
+                  AND DUE_DATE < TRUNC(SYSDATE)
+            """)
+            row = cursor.fetchone()
+            overdue_count = row[0]
+            overdue_total = row[1]
+            cursor.execute("""
                 SELECT COUNT(*)
                 FROM COMPLAINT
                 WHERE COMPLAINT_STATUS = 'OPEN'
             """)
             open_complaints = cursor.fetchone()[0]
+            cursor.execute("""
+                SELECT OCCUPANCY_STATUS, COUNT(*)
+                FROM HOUSE
+                GROUP BY OCCUPANCY_STATUS
+            """)
+            for status_val, cnt in cursor.fetchall():
+                if status_val in occupancy_counts:
+                    occupancy_counts[status_val] = cnt
+            cursor.execute("""
+                SELECT COUNT(*)
+                FROM RESIDENT
+                WHERE MOVE_OUT_DATE IS NULL
+            """)
+            active_residents = cursor.fetchone()[0]
+            cursor.execute("""
+                SELECT COUNT(*)
+                FROM LEASE
+                WHERE LEASE_STATUS = 'ACTIVE'
+            """)
+            active_leases = cursor.fetchone()[0]
+            cursor.execute("""
+                SELECT COUNT(*)
+                FROM LEASE
+                WHERE LEASE_STATUS = 'ACTIVE'
+                  AND LEASE_END_DATE >= TRUNC(SYSDATE)
+                  AND LEASE_END_DATE <= TRUNC(SYSDATE) + 30
+            """)
+            expiring_leases_count = cursor.fetchone()[0]
+            cursor.execute("""
+                SELECT * FROM (
+                    SELECT H.HOUSE_NO, H.BLOCK_NAME, T.FULL_NAME,
+                           TO_CHAR(L.LEASE_END_DATE, 'YYYY-MM-DD')
+                    FROM LEASE L
+                    JOIN HOUSE H ON L.HOUSE_ID = H.HOUSE_ID
+                    JOIN TENANT T ON L.TENANT_ID = T.TENANT_ID
+                    WHERE L.LEASE_STATUS = 'ACTIVE'
+                      AND L.LEASE_END_DATE >= TRUNC(SYSDATE)
+                      AND L.LEASE_END_DATE <= TRUNC(SYSDATE) + 30
+                    ORDER BY L.LEASE_END_DATE ASC
+                ) WHERE ROWNUM <= 3
+            """)
+            for r in cursor.fetchall():
+                expiring_leases.append({
+                    "house_no": r[0],
+                    "block_name": r[1],
+                    "tenant_name": r[2],
+                    "end_date": r[3],
+                })
             cursor.execute("""
                 SELECT * FROM (
                     SELECT V.VISITOR_NAME, V.PURPOSE_OF_VISIT,
@@ -279,7 +347,14 @@ def home():
         counts=counts,
         unpaid_count=unpaid_count,
         unpaid_total=unpaid_total,
+        overdue_count=overdue_count,
+        overdue_total=overdue_total,
         open_complaints=open_complaints,
+        active_residents=active_residents,
+        active_leases=active_leases,
+        expiring_leases_count=expiring_leases_count,
+        expiring_leases=expiring_leases,
+        occupancy_counts=occupancy_counts,
         recent_visitors=recent_visitors,
         recent_complaints=recent_complaints,
         bills_total=bills_total,
