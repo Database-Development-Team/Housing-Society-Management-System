@@ -4040,7 +4040,32 @@ def register_resident():
                             owner_id = None
                             tenant_id = None
 
-                            if role in {"OWNER", "TENANT"} and primary_count:
+                            # NEW: the same person cannot be an active
+                            # resident of two houses at the same time.
+                            active_elsewhere = None
+
+                            if cnic:
+                                cursor.execute("""
+                                    SELECT H.HOUSE_NO, H.STREET_NUMBER,
+                                           H.BLOCK_NAME
+                                    FROM RESIDENT R
+                                    JOIN HOUSE H
+                                        ON H.HOUSE_ID = R.HOUSE_ID
+                                    WHERE REPLACE(R.CNIC_NUMBER, '-', '') = :cnic
+                                      AND R.MOVE_OUT_DATE IS NULL
+                                """, {"cnic": cnic})
+
+                                active_elsewhere = cursor.fetchone()
+
+                            if active_elsewhere:
+                                error = (
+                                    "This person is already an active "
+                                    "resident of house %s, street %s, %s. "
+                                    "Record their move-out first."
+                                    % tuple(active_elsewhere)
+                                )
+
+                            elif role in {"OWNER", "TENANT"} and primary_count:
                                 error = (
                                     "This house already has an active "
                                     "primary resident."
@@ -4218,10 +4243,17 @@ def register_resident():
                 code = getattr(exc.args[0], "code", None)
 
                 if code == 1:
-                    error = (
-                        "Duplicate CNIC or resident ID. "
-                        "Check the existing records and sequence."
-                    )
+                    # NEW: tell the two unique rules apart.
+                    if "UQ_RESIDENT_ACTIVE_CNIC" in str(exc):
+                        error = (
+                            "This CNIC already belongs to another "
+                            "active resident."
+                        )
+                    else:
+                        error = (
+                            "Duplicate resident ID. "
+                            "Check the existing records and sequence."
+                        )
 
                 elif code == 2291:
                     error = (
@@ -4245,7 +4277,6 @@ def register_resident():
         error=error,
         csrf_token=session["resident_csrf_token"]
     )
-
 
 # =========================================
 # RESIDENT MANAGEMENT - UPDATE
