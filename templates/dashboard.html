@@ -15,17 +15,6 @@
         <h2 class="dash-hero-title" id="dash-greeting" data-user-name="{{ session.get('full_name', '') }}">Welcome back</h2>
         <p class="dash-hero-sub">Society operations, financials, and resident activity at a glance.</p>
     </div>
-    <div class="dash-hero-actions">
-        {% if can_access("visitors", "full") %}
-        <a href="{{ url_for('register_visitor') }}" class="btn btn-light btn-sm">{{ icon("user-plus", "icon-sm") }} Log Visitor</a>
-        {% endif %}
-        {% if can_access("bills", "full") %}
-        <a href="{{ url_for('register_bill') }}" class="btn btn-light btn-sm">{{ icon("receipt", "icon-sm") }} New Bill</a>
-        {% endif %}
-        {% if can_access("complaints", "full") %}
-        <a href="{{ url_for('register_complaint') }}" class="btn btn-light btn-sm">{{ icon("message-square-plus", "icon-sm") }} New Complaint</a>
-        {% endif %}
-    </div>
 </section>
 
 <div class="quick-strip" aria-label="Quick actions">
@@ -134,118 +123,187 @@
 </section>
 {% endif %}
 
-<section class="kpi-grid" aria-label="Module metrics">
-    {% for label, key, ic, endpoint, module, spark in [
-        ("Owners", "owner", "user-check", "owners_page", "owners", "M2 22 L16 17 L30 19 L44 11 L58 13 L70 5"),
-        ("Houses", "house", "home", "houses_page", "houses", "M2 20 L16 18 L30 14 L44 15 L58 9 L70 6"),
-        ("Residents", "resident", "users", "residents_page", "residents", "M2 23 L16 19 L30 15 L44 12 L58 10 L70 4"),
-        ("Tenants", "tenant", "contact", "tenants_page", "tenants", "M2 18 L16 20 L30 14 L44 16 L58 11 L70 7"),
-        ("Leases", "lease", "file-text", "leases_page", "leases", "M2 21 L16 16 L30 17 L44 12 L58 8 L70 6"),
-        ("Vehicles", "vehicle", "car", "vehicles_page", "vehicles", "M2 22 L16 19 L30 16 L44 14 L58 12 L70 8"),
-        ("Visitors", "visitor", "shield-check", "visitors_page", "visitors", "M2 20 L16 14 L30 18 L44 9 L58 12 L70 4"),
-        ("Employees", "employee", "briefcase", "employees_page", "employees", "M2 18 L16 18 L30 15 L44 15 L58 11 L70 10"),
-        ("Facilities", "facility", "building", "facilities_page", "facilities", "M2 20 L16 19 L30 17 L44 14 L58 14 L70 9"),
-        ("Bills", "maintenance_bill", "receipt", "bills_page", "bills", "M2 23 L16 18 L30 12 L44 15 L58 9 L70 5"),
-        ("Complaints", "complaint", "message-square-warning", "complaints_page", "complaints", "M2 14 L16 18 L30 13 L44 16 L58 10 L70 12"),
-        ("Bookings", "booking", "calendar-check", "bookings_page", "bookings", "M2 22 L16 16 L30 18 L44 10 L58 13 L70 6"),
-        ("Expenses", "expense", "wallet", "expenses_page", "expenses", "M2 19 L16 15 L30 17 L44 11 L58 14 L70 8")
-    ] %}
-    {% if can_access(module) %}
-    <a href="{{ url_for(endpoint) }}" class="kpi-card">
-        <div class="kpi-top">
-            <span class="kpi-label">{{ label }}</span>
-            <span class="kpi-icon">{{ icon(ic, "icon-sm") }}</span>
-        </div>
-        <div class="kpi-bottom">
-            <span class="kpi-number tnum" data-countup="{{ counts[key] }}">{{ counts[key] }}</span>
-            <svg class="kpi-spark" viewBox="0 0 72 28" fill="none" aria-hidden="true">
-                <path d="{{ spark }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-        </div>
-        <div class="kpi-foot">
-            <span>View {{ label | lower }}</span>
-            {{ icon("arrow-right", "icon-sm") }}
-        </div>
-    </a>
-    {% endif %}
+{% set kpi_groups = [
+    ("Residents & Property", [
+        ("Owners", "owner", "user-check", "owners_page", "owners", ""),
+        ("Houses", "house", "home", "houses_page", "houses", occupancy_counts['VACANT'] ~ " vacant"),
+        ("Residents", "resident", "users", "residents_page", "residents", active_residents ~ " active"),
+        ("Tenants", "tenant", "contact", "tenants_page", "tenants", ""),
+        ("Leases", "lease", "file-text", "leases_page", "leases", active_leases ~ " active")
+    ]),
+    ("Security", [
+        ("Vehicles", "vehicle", "car", "vehicles_page", "vehicles", ""),
+        ("Visitors", "visitor", "shield-check", "visitors_page", "visitors", "")
+    ]),
+    ("Staff & Facilities", [
+        ("Employees", "employee", "briefcase", "employees_page", "employees", ""),
+        ("Facilities", "facility", "building", "facilities_page", "facilities", "")
+    ]),
+    ("Finance & Community", [
+        ("Bills", "maintenance_bill", "receipt", "bills_page", "bills", unpaid_count ~ " unpaid"),
+        ("Expenses", "expense", "wallet", "expenses_page", "expenses", ""),
+        ("Complaints", "complaint", "message-square-warning", "complaints_page", "complaints", open_complaints ~ " open"),
+        ("Bookings", "booking", "calendar-check", "bookings_page", "bookings", "")
+    ])
+] %}
+
+{% for group_title, cards in kpi_groups %}
+    {% set ns = namespace(has_any=false) %}
+    {% for label, key, ic, endpoint, module, sub in cards %}
+        {% if can_access(module) %}{% set ns.has_any = true %}{% endif %}
     {% endfor %}
-</section>
+    {% if ns.has_any %}
+    <section class="kpi-group" aria-label="{{ group_title }}">
+        <h3 class="kpi-group-title">{{ group_title }}</h3>
+        <div class="kpi-grid">
+            {% for label, key, ic, endpoint, module, sub in cards %}
+                {% if can_access(module) %}
+                <a href="{{ url_for(endpoint) }}" class="kpi-card">
+                    <div class="kpi-top">
+                        <span class="kpi-label">{{ label }}</span>
+                        <span class="kpi-icon">{{ icon(ic, "icon-sm") }}</span>
+                    </div>
+                    <div class="kpi-bottom">
+                        <span class="kpi-number tnum" data-countup="{{ counts[key] }}">{{ counts[key] }}</span>
+                        {% if sub %}
+                        <span class="kpi-sub tnum">{{ sub }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="kpi-foot">
+                        <span>View {{ label | lower }}</span>
+                        {{ icon("arrow-right", "icon-sm") }}
+                    </div>
+                </a>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+{% endfor %}
 
-{% if can_access("expenses") %}
-{% set max_flow = [total_income, total_outgoing, 1] | max %}
-{% set bills_pct = (bills_total / max_flow * 100) | round(1) %}
-{% set bookings_pct = (bookings_total / max_flow * 100) | round(1) %}
-{% set expenses_pct = (expenses_total / max_flow * 100) | round(1) %}
-{% set salaries_pct = (salaries_total / max_flow * 100) | round(1) %}
-<section class="card finance-card" aria-label="Financial overview">
-    <div class="card-header">
-        <h3 class="card-title">{{ icon("trending-up") }} Income vs Outgoing</h3>
-        <a href="{{ url_for('expenses_page') }}" class="btn btn-sm btn-secondary">Manage Expenses</a>
-    </div>
-    <div class="card-body">
-        <div class="finance-headline">
-            <div>
-                <div class="text-muted text-xs">Net Earning (All Time)</div>
-                <p class="finance-net tnum {% if net_earning < 0 %}text-danger{% else %}text-success{% endif %}">{{ net_earning }} PKR</p>
-            </div>
-            <div class="d-flex gap-3">
-                <div>
-                    <div class="text-muted text-xs">Total Income</div>
-                    <strong class="tnum">{{ total_income }} PKR</strong>
-                </div>
-                <div>
-                    <div class="text-muted text-xs">Total Outgoing</div>
-                    <strong class="tnum">{{ total_outgoing }} PKR</strong>
+{% if can_access("houses") or can_access("expenses") %}
+<section class="charts-grid" aria-label="Society charts">
+    {% if can_access("houses") %}
+    {% set occ_owner = occupancy_counts["OWNER-OCCUPIED"] %}
+    {% set occ_tenant = occupancy_counts["TENANT-OCCUPIED"] %}
+    {% set occ_vacant = occupancy_counts["VACANT"] %}
+    {% set occ_total = occ_owner + occ_tenant + occ_vacant %}
+    {% set circ = 351.86 %}
+    {% set owner_len = (occ_owner / occ_total * circ) if occ_total > 0 else 0 %}
+    {% set tenant_len = (occ_tenant / occ_total * circ) if occ_total > 0 else 0 %}
+    {% set vacant_len = (occ_vacant / occ_total * circ) if occ_total > 0 else 0 %}
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">{{ icon("pie-chart") }} Houses by Occupancy</h3>
+            <a href="{{ url_for('houses_page') }}" class="btn btn-sm btn-secondary">View Houses</a>
+        </div>
+        <div class="card-body">
+            <div class="donut-layout">
+                <svg class="donut-svg" viewBox="0 0 148 148" role="img" aria-label="Houses by occupancy: {{ occ_owner }} owner-occupied, {{ occ_tenant }} tenant-occupied, {{ occ_vacant }} vacant">
+                    <circle class="donut-track" cx="74" cy="74" r="56"></circle>
+                    {% if occ_total > 0 %}
+                    {% if occ_owner > 0 %}
+                    <circle class="donut-seg donut-seg-owner" cx="74" cy="74" r="56"
+                            stroke-dasharray="{{ owner_len | round(2) }} {{ circ }}"
+                            stroke-dashoffset="0"></circle>
+                    {% endif %}
+                    {% if occ_tenant > 0 %}
+                    <circle class="donut-seg donut-seg-tenant" cx="74" cy="74" r="56"
+                            stroke-dasharray="{{ tenant_len | round(2) }} {{ circ }}"
+                            stroke-dashoffset="{{ (-owner_len) | round(2) }}"></circle>
+                    {% endif %}
+                    {% if occ_vacant > 0 %}
+                    <circle class="donut-seg donut-seg-vacant" cx="74" cy="74" r="56"
+                            stroke-dasharray="{{ vacant_len | round(2) }} {{ circ }}"
+                            stroke-dashoffset="{{ (-(owner_len + tenant_len)) | round(2) }}"></circle>
+                    {% endif %}
+                    {% endif %}
+                    <text class="donut-center-val tnum" x="74" y="72" text-anchor="middle">{{ occ_total }}</text>
+                    <text class="donut-center-lbl" x="74" y="89" text-anchor="middle">Total</text>
+                </svg>
+                <div class="donut-legend">
+                    <div class="donut-legend-row">
+                        <span class="legend-item"><span class="legend-dot legend-dot-owner"></span> Owner-occupied</span>
+                        <strong class="tnum">{{ occ_owner }}</strong>
+                    </div>
+                    <div class="donut-legend-row">
+                        <span class="legend-item"><span class="legend-dot legend-dot-tenant"></span> Tenant-occupied</span>
+                        <strong class="tnum">{{ occ_tenant }}</strong>
+                    </div>
+                    <div class="donut-legend-row">
+                        <span class="legend-item"><span class="legend-dot legend-dot-vacant"></span> Vacant</span>
+                        <strong class="tnum">{{ occ_vacant }}</strong>
+                    </div>
                 </div>
             </div>
         </div>
+    </div>
+    {% endif %}
 
-        <div class="finance-layout">
-            <div class="finance-chart-box">
-                <div class="finance-bar-group">
-                    <div>
-                        <div class="bar-row-head">
-                            <span>Income</span>
-                            <span class="tnum">{{ total_income }} PKR</span>
+    {% if can_access("expenses") %}
+    {% set max_flow = [total_income, total_outgoing, 1] | max %}
+    {% set bills_pct = (bills_total / max_flow * 100) | round(1) %}
+    {% set bookings_pct = (bookings_total / max_flow * 100) | round(1) %}
+    {% set expenses_pct = (expenses_total / max_flow * 100) | round(1) %}
+    {% set salaries_pct = (salaries_total / max_flow * 100) | round(1) %}
+    <div class="card finance-card">
+        <div class="card-header">
+            <h3 class="card-title">{{ icon("trending-up") }} Income vs Outgoing</h3>
+            <a href="{{ url_for('expenses_page') }}" class="btn btn-sm btn-secondary">Manage Expenses</a>
+        </div>
+        <div class="card-body">
+            <div class="finance-layout">
+                <div class="finance-chart-box">
+                    <div class="finance-bar-group">
+                        <div>
+                            <div class="bar-row-head">
+                                <span>Income</span>
+                                <span class="tnum">{{ total_income }} PKR</span>
+                            </div>
+                            <div class="bar-track" role="img" aria-label="Income breakdown: {{ bills_total }} PKR bills, {{ bookings_total }} PKR bookings">
+                                <div class="bar-seg bar-seg-income-a" data-bar-width="{{ bills_pct }}" title="Maintenance Bills: {{ bills_total }} PKR"></div>
+                                <div class="bar-seg bar-seg-income-b" data-bar-width="{{ bookings_pct }}" title="Bookings: {{ bookings_total }} PKR"></div>
+                            </div>
                         </div>
-                        <div class="bar-track" role="img" aria-label="Income breakdown bar">
-                            <div class="bar-seg bar-seg-income-a" data-bar-width="{{ bills_pct }}" title="Maintenance Bills: {{ bills_total }} PKR"></div>
-                            <div class="bar-seg bar-seg-income-b" data-bar-width="{{ bookings_pct }}" title="Bookings: {{ bookings_total }} PKR"></div>
+                        <div>
+                            <div class="bar-row-head">
+                                <span>Outgoing</span>
+                                <span class="tnum">{{ total_outgoing }} PKR</span>
+                            </div>
+                            <div class="bar-track" role="img" aria-label="Outgoing breakdown: {{ expenses_total }} PKR expenses, {{ salaries_total }} PKR active salaries">
+                                <div class="bar-seg bar-seg-out-a" data-bar-width="{{ expenses_pct }}" title="Expenses: {{ expenses_total }} PKR"></div>
+                                <div class="bar-seg bar-seg-out-b" data-bar-width="{{ salaries_pct }}" title="Active Salaries: {{ salaries_total }} PKR"></div>
+                            </div>
                         </div>
                     </div>
+                    <div class="chart-legend">
+                        <span class="legend-item"><span class="legend-dot legend-dot-a"></span> Bills ({{ bills_total }} PKR)</span>
+                        <span class="legend-item"><span class="legend-dot legend-dot-b"></span> Bookings ({{ bookings_total }} PKR)</span>
+                        <span class="legend-item"><span class="legend-dot legend-dot-c"></span> Expenses ({{ expenses_total }} PKR)</span>
+                        <span class="legend-item"><span class="legend-dot legend-dot-d"></span> Active Salaries ({{ salaries_total }} PKR)</span>
+                    </div>
+                </div>
+
+                <div class="finance-headline mb-0">
                     <div>
-                        <div class="bar-row-head">
-                            <span>Outgoing</span>
-                            <span class="tnum">{{ total_outgoing }} PKR</span>
+                        <div class="text-muted text-xs">Net Earning (All Time)</div>
+                        <p class="finance-net tnum {% if net_earning < 0 %}text-danger{% else %}text-success{% endif %}">{{ net_earning }} PKR</p>
+                    </div>
+                    <div class="d-flex gap-3">
+                        <div>
+                            <div class="text-muted text-xs">Total Income</div>
+                            <strong class="tnum">{{ total_income }} PKR</strong>
                         </div>
-                        <div class="bar-track" role="img" aria-label="Outgoing breakdown bar">
-                            <div class="bar-seg bar-seg-out-a" data-bar-width="{{ expenses_pct }}" title="Expenses: {{ expenses_total }} PKR"></div>
-                            <div class="bar-seg bar-seg-out-b" data-bar-width="{{ salaries_pct }}" title="Active Salaries: {{ salaries_total }} PKR"></div>
+                        <div>
+                            <div class="text-muted text-xs">Total Outgoing</div>
+                            <strong class="tnum">{{ total_outgoing }} PKR</strong>
                         </div>
                     </div>
                 </div>
-                <div class="chart-legend">
-                    <span class="legend-item"><span class="legend-dot legend-dot-a"></span> Bills</span>
-                    <span class="legend-item"><span class="legend-dot legend-dot-b"></span> Bookings</span>
-                    <span class="legend-item"><span class="legend-dot legend-dot-c"></span> Expenses</span>
-                    <span class="legend-item"><span class="legend-dot legend-dot-d"></span> Active Salaries</span>
-                </div>
-            </div>
-
-            <div class="table-responsive">
-                <table class="table table-sm">
-                    <tbody>
-                        <tr><td>Maintenance bills</td><td class="text-end tnum">{{ bills_total }} PKR</td></tr>
-                        <tr><td>Booking charges</td><td class="text-end tnum">{{ bookings_total }} PKR</td></tr>
-                        <tr><th>Total income</th><th class="text-end tnum">{{ total_income }} PKR</th></tr>
-                        <tr><td>Expenses</td><td class="text-end tnum">&minus; {{ expenses_total }} PKR</td></tr>
-                        <tr><td>Employee salaries (active, /mo)</td><td class="text-end tnum">&minus; {{ salaries_total }} PKR</td></tr>
-                        <tr><th>Total outgoing</th><th class="text-end tnum">&minus; {{ total_outgoing }} PKR</th></tr>
-                    </tbody>
-                </table>
             </div>
         </div>
     </div>
+    {% endif %}
 </section>
 {% endif %}
 
