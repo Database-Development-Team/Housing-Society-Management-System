@@ -6,6 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HSMS | {% block title %}Management System{% endblock %}</title>
+    {% include "_head_meta.html" %}
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <link href="{{ url_for('static', filename='css/tokens.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
@@ -22,7 +23,7 @@
     <!-- Sidebar navigation -->
     <aside class="sidebar" id="app-sidebar" aria-label="Primary navigation">
         <a href="{{ url_for('home') }}" class="sidebar-brand">
-            <span class="brand-mark">{{ icon("building-2", "icon-lg") }}</span>
+            <img src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="40" height="40" alt="Housing Society logo" class="brand-logo">
             <span class="brand-text">
                 <span class="brand-name">Housing Society</span>
                 <span class="brand-sub">Management</span>

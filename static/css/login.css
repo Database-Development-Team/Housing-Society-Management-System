@@ -68,12 +68,14 @@
 .login-logo-mark {
     width: 42px;
     height: 42px;
-    border-radius: 12px;
-    display: grid;
-    place-items: center;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    color: #ffffff;
+    flex: 0 0 42px;
+    display: block;
+}
+.login-logo-img {
+    width: 42px;
+    height: 42px;
+    display: block;
+    border-radius: 10px;
 }
 .login-logo-name {
     font-size: var(--text-md);

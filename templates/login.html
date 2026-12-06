@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HSMS | Log In</title>
+    {% include "_head_meta.html" %}
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <link href="{{ url_for('static', filename='css/tokens.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
@@ -14,7 +15,7 @@
 <div class="login-shell">
     <aside class="login-brand-panel" aria-label="Society overview">
         <div class="login-brand-top">
-            <span class="login-logo-mark">{{ icon("building-2", "icon-lg") }}</span>
+            <span class="login-logo-mark"><img src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="42" height="42" alt="" class="login-logo-img"></span>
             <div>
                 <div class="login-logo-name">Housing Society</div>
                 <div class="login-logo-sub">Management System</div>
