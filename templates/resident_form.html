@@ -35,7 +35,7 @@
                         <div class="field-float">
                             <select id="relation_type" name="relation_type" class="form-select" required>
                                 <option value="">Select Relation Type</option>
-                                {% for role in ["OWNER", "TENANT", "FAMILY_MEMBER", "OTHER"] %}
+                                {% for role in ["OWNER", "TENANT"] %}
                                 <option value="{{ role }}" {% if values.relation_type == role %}selected{% endif %}>{{ role | replace("_", " ") }}</option>
                                 {% endfor %}
                             </select>
@@ -100,7 +100,7 @@
                 <div class="form-grid">
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="full_name" name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.full_name }}" placeholder=" " required>
+                            <input type="text" id="full_name" name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.full_name }}" readonly required>
                             <label for="full_name">Full Name *</label>
                         </div>
                         <div class="field-error"></div>
@@ -108,7 +108,7 @@
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" maxlength="15" placeholder=" " value="{{ values.cnic_number }}">
+                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" maxlength="15" placeholder=" " value="{{ values.cnic_number }}" readonly required>
                             <label for="cnic_number">CNIC Number (e.g. 12345-1234567-1)</label>
                         </div>
                         <div class="field-hint">Required for OWNER and TENANT roles.</div>

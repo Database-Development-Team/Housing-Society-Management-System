@@ -122,10 +122,32 @@
 
         {{ form_actions("Update Lease", url_for('leases_page'), False, "Updating...") }}
     </form>
+
     {% endif %}
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
+<script>
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.id === "police_status" && e.target.value === "VERIFIED") {
+      const leaseStatusSelect = document.getElementById("lease_status");
+      if (!leaseStatusSelect) return;
+
+      let activeOption = Array.from(leaseStatusSelect.options).find(
+        (opt) => opt.value === "ACTIVE"
+      );
+
+      if (!activeOption) {
+        activeOption = new Option("ACTIVE", "ACTIVE");
+        leaseStatusSelect.add(activeOption);
+      }
+
+      leaseStatusSelect.value = "ACTIVE";
+      leaseStatusSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  });
+</script>
 {% endblock %}
+

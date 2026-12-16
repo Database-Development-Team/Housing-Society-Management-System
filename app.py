@@ -4146,14 +4146,8 @@ def register_resident():
                                     "primary resident."
                                 )
 
-                            elif (
-                                role in {"FAMILY_MEMBER", "OTHER"}
-                                and not primary_count
-                            ):
-                                error = (
-                                    "Register an active owner or tenant "
-                                    "resident first."
-                                )
+                            elif role not in {"OWNER","TENANT"}:
+                                error = "Relation Type must br OWNER or TENANT"
 
                             elif role == "OWNER":
 
@@ -6448,7 +6442,7 @@ def edit_lease(lease_id):
                             and new_status == "ACTIVE"
                         ):
 
-                            if old_police != "VERIFIED":
+                            if new_police != "VERIFIED":
                                 error = (
                                     "Save police verification "
                                     "as VERIFIED before "
@@ -6785,9 +6779,7 @@ def delete_lease(lease_id):
         session["lease_csrf_token"] = secrets.token_urlsafe(32)
 
     can_delete = (
-        lease["lease_status"] == "PENDING"
-        and lease["police_status"] == "PENDING"
-        and lease["related_resident_count"] == 0
+        lease["lease_status"] != "ACTIVE"
     )
 
     # -----------------------------------------
@@ -6894,10 +6886,10 @@ def delete_lease(lease_id):
                 # CHECK LEASE STATUS
                 # ---------------------------------
 
-                elif lease_status != "PENDING":
+                elif lease_status == "ACTIVE":
 
                     error = (
-                        "Only PENDING leases can "
+                        "Active leases can not "
                         "be permanently deleted."
                     )
 
@@ -6905,14 +6897,7 @@ def delete_lease(lease_id):
                 # CHECK POLICE VERIFICATION
                 # ---------------------------------
 
-                elif police_status != "PENDING":
 
-                    error = (
-                        "This lease has already entered "
-                        "the verification process. "
-                        "Keep its history instead "
-                        "of deleting it."
-                    )
 
                 # ---------------------------------
                 # CHECK RELATED RESIDENT HISTORY
@@ -6952,9 +6937,7 @@ def delete_lease(lease_id):
                         DELETE FROM LEASE
 
                         WHERE LEASE_ID = :lease_id
-                          AND LEASE_STATUS = 'PENDING'
-                          AND POLICE_VERIFICATION_STATUS =
-                              'PENDING'
+                          AND LEASE_STATUS != 'ACTIVE'
                     """, {
                         "lease_id": lease_id
                     })

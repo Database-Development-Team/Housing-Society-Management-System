@@ -25,32 +25,35 @@
                 <div class="form-grid">
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="license_plate_no" name="license_plate_no" class="form-control" maxlength="20" value="{{ values.license_plate_no }}" placeholder=" " required>
-                            <label for="license_plate_no">License Plate Number *</label>
+                            <input type="text" id="license_plate_no" name="license_plate_no" class="form-control" maxlength="8" pattern="[A-Z]{3}-[0-9]{1,4}" title="Format: 3 letters, hyphen, and 1 to 4 digits (e.g. LED-1234)" oninput= "let v = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                            let letters = v.slice(0, 3).replace(/[^A-Z]/g, '');
+                            let digits = v.slice(letters.length).replace(/[^0-9]/g, '').slice(0, 4);
+                            this.value = letters.length === 3 && digits.length > 0 ? letters + '-' + digits : letters;"value="{{ values.license_plate_no }}" placeholder=" " required>
+                            <label for="license_plate_no">License Plate Number * (e.g. LED-1234)</label>
                         </div>
                         <div class="field-error"></div>
                     </div>
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="vehicle_make" name="vehicle_make" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.vehicle_make }}" placeholder=" " required>
-                            <label for="vehicle_make">Vehicle Make *</label>
+                            <input type="text" id="vehicle_make" name="vehicle_make" pattern="[A-Za-z ]+" title="Letters spaces only" oninput="this.value = this.value.replace(/[^A-Za-z ]/g, '')" class="form-control" maxlength="50" value="{{ values.vehicle_make }}" placeholder=" " required>
+                            <label for="vehicle_make">Vehicle Make * (e.g. Toyota)</label>
                         </div>
                         <div class="field-error"></div>
                     </div>
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="vehicle_model" name="vehicle_model" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.vehicle_model }}" placeholder=" ">
-                            <label for="vehicle_model">Vehicle Model</label>
+                            <input type="text" id="vehicle_model" name="vehicle_model" data-name="1" pattern="[A-Za-z ]+" title="Letters and spaces only" oninput="this.value = this.value.replace(/[^A-Za-z ]/g, '')" class="form-control" maxlength="50" value="{{ values.vehicle_model }}" placeholder=" ">
+                            <label for="vehicle_model">Vehicle Model (e.g. Corolla)</label>
                         </div>
                         <div class="field-error"></div>
                     </div>
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="vehicle_color" name="vehicle_color" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="30" value="{{ values.vehicle_color }}" placeholder=" ">
-                            <label for="vehicle_color">Vehicle Color</label>
+                            <input type="text" id="vehicle_color" name="vehicle_color" data-name="1" pattern="[A-Za-z ]+" title="Letters and spaces only" oninput="this.value = this.value.replace(/[^A-Za-z ]/g, '')" class="form-control" maxlength="30" value="{{ values.vehicle_color }}" placeholder=" ">
+                            <label for="vehicle_color">Vehicle Color (e.g. White)</label>
                         </div>
                         <div class="field-error"></div>
                     </div>
@@ -68,16 +71,22 @@
             <div class="form-section-body">
                 <div class="field-group">
                     <div class="field-float">
-                        <select id="resident_id" name="resident_id" class="form-select" required>
-                            <option value="">-- Select a Resident --</option>
-                            {% for resident in residents %}
-                            <option value="{{ resident.id }}" {% if values.resident_id == resident.id|string %}selected{% endif %}>
-                                {{ resident.name }} ({{ resident.relation_type }}) - House {{ resident.house_no }}, Street {{ resident.street_number }}, {{ resident.block_name }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                        <label for="resident_id">Select Resident *</label>
-                    </div>
+  <input type="hidden" name="resident_id" value="{{ values.resident_id }}">
+  {% set ns = namespace(selected_label='') %}
+  {% for resident in residents %}
+    {% if values.resident_id == resident.id|string %}
+      {% set ns.selected_label = resident.name ~ ' (' ~ resident.relation_type ~ ') - House ' ~ resident.house_no ~ ', Street ' ~ resident.street_number ~ ', ' ~ resident.block_name %}
+    {% endif %}
+  {% endfor %}
+  <input
+    type="text"
+    id="resident_id"
+    class="form-control"
+    value="{{ ns.selected_label }}"
+    readonly
+  >
+  <label for="resident_id">Registered Resident (Locked)</label>
+</div>
                     <div class="field-error"></div>
                 </div>
             </div>
