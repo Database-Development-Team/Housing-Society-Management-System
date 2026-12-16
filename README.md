@@ -1,7 +1,7 @@
 
-# Housing Society Management System
+# Residia - Housing Society Management System
 
-A web-based application for managing housing society operations.
+Residia is a web-based application for managing housing society operations.
 
 ## Technology Stack
 

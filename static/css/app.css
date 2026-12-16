@@ -1,5 +1,5 @@
 /* ============================================================
-   HSMS Application Stylesheet
+   Residia Application Stylesheet
    Shell, components, responsive layout & compatibility utilities.
    ============================================================ */
 
@@ -90,27 +90,29 @@ a:hover { color: var(--accent-hover); }
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-2) var(--space-4);
     margin-bottom: var(--space-2);
     border-bottom: 1px solid var(--border-hairline);
     color: var(--text-primary);
     text-decoration: none;
-    min-height: 52px;
+    min-height: 60px;
 }
 .sidebar-brand:hover { color: var(--text-primary); }
 
 .brand-logo {
-    width: 40px;
-    height: 40px;
-    flex: 0 0 40px;
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
     display: block;
-    border-radius: 10px;
+    border-radius: 12px;
+    box-shadow: var(--shadow-xs);
 }
 .brand-text {
     display: flex;
     flex-direction: column;
+    gap: 2px;
+    flex: 1;
     min-width: 0;
-    white-space: nowrap;
     transition: opacity var(--duration-fast) var(--ease-out);
 }
 .brand-name {
@@ -119,12 +121,41 @@ a:hover { color: var(--accent-hover); }
     letter-spacing: -0.015em;
     line-height: 1.2;
 }
+.brand-wordmark {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+    color: var(--text-primary);
+    background: var(--accent-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+[data-theme="dark"] .brand-wordmark {
+    background: linear-gradient(135deg, #e0e7ff 0%, #818cf8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
 .brand-sub {
     font-size: 0.6875rem;
     font-weight: 500;
     color: var(--text-tertiary);
     letter-spacing: 0.04em;
     text-transform: uppercase;
+}
+.brand-tagline {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    letter-spacing: 0.01em;
+    text-transform: none;
+    line-height: 1.25;
+    white-space: normal;
 }
 
 .sidebar-nav {
@@ -333,6 +364,11 @@ a:hover { color: var(--accent-hover); }
     color: var(--text-tertiary);
     white-space: nowrap;
 }
+.topbar-brand {
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+}
 @media (max-width: 640px) {
     .topbar-sub { display: none; }
 }
@@ -433,6 +469,11 @@ kbd, .cmd-kbd {
     text-align: center;
     font-size: var(--text-xs);
     color: var(--text-tertiary);
+}
+.footer-brand {
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.01em;
 }
 
 /* ---------- Avatars ---------- */
