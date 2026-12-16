@@ -6893,9 +6893,6 @@ def delete_lease(lease_id):
                         "be permanently deleted."
                     )
 
-                # ---------------------------------
-                # CHECK POLICE VERIFICATION
-                # ---------------------------------
 
 
 
