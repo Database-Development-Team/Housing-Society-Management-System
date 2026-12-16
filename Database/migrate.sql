@@ -1,5 +1,5 @@
 -- ============================================================
--- HSMS - MIGRATION SCRIPT (Oracle 11g XE)
+-- Residia - MIGRATION SCRIPT (Oracle 11g XE)
 -- Upgrade an EXISTING database to the latest version
 -- WITHOUT dropping tables or re-running schema.sql.
 --

@@ -1,10 +1,10 @@
-{% from "_macros.html" import icon %}
+{% from "_macros.html" import icon, brand_name, brand_tagline %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HSMS | Log In</title>
+    <title>{{ brand_name }} | Log In</title>
     {% include "_head_meta.html" %}
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <link href="{{ url_for('static', filename='css/tokens.css') }}" rel="stylesheet">
@@ -17,8 +17,8 @@
         <div class="login-brand-top">
             <span class="login-logo-mark"><img src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="42" height="42" alt="" class="login-logo-img"></span>
             <div>
-                <div class="login-logo-name">Housing Society</div>
-                <div class="login-logo-sub">Management System</div>
+                <div class="login-logo-name">{{ brand_name }}</div>
+                <div class="login-logo-sub">{{ brand_tagline }}</div>
             </div>
         </div>
 
@@ -44,6 +44,12 @@
         </div>
 
         <div class="login-card">
+            <div class="login-brand-hero">
+                <img src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="52" height="52" alt="{{ brand_name }} logo" class="login-brand-hero-mark">
+                <div class="login-brand-hero-wordmark">{{ brand_name }}</div>
+                <p class="login-brand-hero-tagline">{{ brand_tagline }}</p>
+            </div>
+
             <h2 class="login-heading">Welcome back</h2>
             <p class="login-subheading">Sign in with your society account to continue.</p>
 
@@ -101,7 +107,7 @@
                 </div>
             </div>
 
-            <p class="login-foot">&copy; 2026 Housing Society Management System. All rights reserved.</p>
+            <p class="login-foot">&copy; 2026 <span class="footer-brand">{{ brand_name }}</span> &mdash; {{ brand_tagline }}. All rights reserved.</p>
         </div>
     </main>
 </div>

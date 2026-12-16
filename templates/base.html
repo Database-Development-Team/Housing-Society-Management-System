@@ -1,11 +1,11 @@
-{% from "_macros.html" import icon, avatar %}
+{% from "_macros.html" import icon, avatar, brand_name, brand_tagline %}
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HSMS | {% block title %}Management System{% endblock %}</title>
+    <title>{{ brand_name }} | {% block title %}{{ brand_tagline }}{% endblock %}</title>
     {% include "_head_meta.html" %}
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <link href="{{ url_for('static', filename='css/tokens.css') }}" rel="stylesheet">
@@ -22,11 +22,11 @@
 
     <!-- Sidebar navigation -->
     <aside class="sidebar" id="app-sidebar" aria-label="Primary navigation">
-        <a href="{{ url_for('home') }}" class="sidebar-brand">
-            <img src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="40" height="40" alt="Housing Society logo" class="brand-logo">
+        <a href="{{ url_for('home') }}" class="sidebar-brand" aria-label="{{ brand_name }} &mdash; {{ brand_tagline }}">
+            <img src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="46" height="46" alt="{{ brand_name }} logo" class="brand-logo">
             <span class="brand-text">
-                <span class="brand-name">Housing Society</span>
-                <span class="brand-sub">Management</span>
+                <span class="brand-name brand-wordmark">{{ brand_name }}</span>
+                <span class="brand-sub brand-tagline">{{ brand_tagline }}</span>
             </span>
         </a>
 
@@ -165,8 +165,8 @@
         </nav>
 
         <div class="sidebar-foot">
-            <strong>Smart Housing Society</strong>
-            Management Portal
+            <strong>{{ brand_name }}</strong>
+            {{ brand_tagline }}
         </div>
     </aside>
 
@@ -182,7 +182,7 @@
                 </button>
                 <div class="topbar-heading">
                     <h1 class="topbar-title">{{ self.title() }}</h1>
-                    <p class="topbar-sub">Smart Housing Society Management System</p>
+                    <p class="topbar-sub"><strong class="topbar-brand">{{ brand_name }}</strong> &mdash; {{ brand_tagline }}</p>
                 </div>
             </div>
 
@@ -229,7 +229,7 @@
         </main>
 
         <footer class="app-footer">
-            &copy; 2026 Housing Society Management System. All rights reserved.
+            &copy; 2026 <span class="footer-brand">{{ brand_name }}</span> &mdash; {{ brand_tagline }}. All rights reserved.
         </footer>
     </div>
 </div>
@@ -265,7 +265,7 @@
                 <span class="cmd-hint-pair"><kbd>&crarr;</kbd> Open</span>
                 <span class="cmd-hint-pair"><kbd>Esc</kbd> Close</span>
             </div>
-            <span>HSMS Quick Navigation</span>
+            <span>{{ brand_name }} Quick Navigation</span>
         </div>
     </div>
 </div>
