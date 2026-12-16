@@ -1276,7 +1276,7 @@ def fetch_facilities():
             cursor.execute("""
                 SELECT FACILITY_ID, FACILITY_NAME, LOCATION_BLOCK,
                        MAX_CAPACITY, OPERATIONAL_HOURS, BOOKING_FEE,
-                       MAINTENANCE_SCHEDULE, OPERATIONAL_STATUS
+                       OPERATIONAL_STATUS
                 FROM FACILITY
                 ORDER BY FACILITY_ID
             """)
@@ -1285,7 +1285,7 @@ def fetch_facilities():
         "facility_id": r[0], "facility_name": r[1],
         "location_block": r[2], "max_capacity": r[3],
         "operational_hours": r[4], "booking_fee": r[5],
-        "maintenance_schedule": r[6], "status": r[7],
+        "status": r[6],
     } for r in records]
 
 
@@ -1294,22 +1294,24 @@ def fetch_facilities():
 def facilities_page():
     return render_template("facilities.html", facilities=fetch_facilities())
 
-TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")   # 00:00 to 23:59
+
+TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")  # 00:00 to 23:59
 
 
 def _split_hours(text):
-    """Turn '09:00-23:00' into ('09:00', '23:00'). Old-style text gives blanks."""
+    """Turn '00:00-23:00' into ('00:00', '23:00'). Old-style text gives blanks."""
     m = re.fullmatch(r"(\d{2}:\d{2})-(\d{2}:\d{2})", text or "")
     return (m.group(1), m.group(2)) if m else ("", "")
 
+
 def _facility_values():
-    fields = ("facility_name", "location_block", "max_capacity",
-              "booking_fee", "maintenance_schedule", "status",
-              "opening_time", "closing_time")
+    fields = ["facility_name", "location_block", "max_capacity",
+              "booking_fee", "status",
+              "opening_time", "closing_time"]
     values = {f: request.form.get(f, "").strip() for f in fields}
     if values["opening_time"] and values["closing_time"]:
         values["operational_hours"] = (
-            f'{values["opening_time"]}-{values["closing_time"]}'
+            f"{values['opening_time']}-{values['closing_time']}"
         )
     else:
         values["operational_hours"] = ""
@@ -1323,7 +1325,7 @@ def _validate_facility(values):
         return "Location block is required (maximum 50 characters)."
     if not values["max_capacity"].isdigit() or int(values["max_capacity"]) <= 0:
         return "Maximum capacity must be a whole number above 0."
-    
+
     for label, key in (("Opening time", "opening_time"),
                        ("Closing time", "closing_time")):
         if not TIME_RE.match(values[key]):
@@ -1334,9 +1336,7 @@ def _validate_facility(values):
         _parse_decimal(values["booking_fee"])
     except (InvalidOperation, ValueError):
         return "Enter a valid booking fee of 0 or more."
-    if len(values["maintenance_schedule"]) > 255:
-        return "Maintenance schedule cannot exceed 255 characters."
-    if values["status"] not in {"ACTIVE", "INACTIVE"}:
+    if values["status"] not in ("ACTIVE", "INACTIVE"):
         return "Choose a valid operational status."
     return None
 
@@ -1362,10 +1362,10 @@ def register_facility():
                                 FACILITY_ID, FACILITY_NAME,
                                 LOCATION_BLOCK, MAX_CAPACITY,
                                 OPERATIONAL_HOURS, BOOKING_FEE,
-                                MAINTENANCE_SCHEDULE, OPERATIONAL_STATUS
+                                OPERATIONAL_STATUS
                             ) VALUES (
                                 SEQ_FACILITY_ID.NEXTVAL, :name, :block,
-                                :capacity, :hours, :fee, :schedule, :status
+                                :capacity, :hours, :fee, :status
                             )
                         """, {
                             "name": values["facility_name"],
@@ -1373,7 +1373,6 @@ def register_facility():
                             "capacity": int(values["max_capacity"]),
                             "hours": values["operational_hours"] or None,
                             "fee": Decimal(values["booking_fee"]),
-                            "schedule": values["maintenance_schedule"] or None,
                             "status": values["status"],
                         })
                     connection.commit()
@@ -1394,7 +1393,7 @@ def _fetch_facility(facility_id):
             cursor.execute("""
                 SELECT FACILITY_NAME, LOCATION_BLOCK, MAX_CAPACITY,
                        OPERATIONAL_HOURS, BOOKING_FEE,
-                       MAINTENANCE_SCHEDULE, OPERATIONAL_STATUS
+                       OPERATIONAL_STATUS
                 FROM FACILITY
                 WHERE FACILITY_ID = :facility_id
             """, {"facility_id": facility_id})
@@ -1409,8 +1408,7 @@ def _fetch_facility(facility_id):
         "opening_time": opening,
         "closing_time": closing,
         "booking_fee": str(row[4]),
-        "maintenance_schedule": row[5] or "",
-        "status": row[6],
+        "status": row[5],
     }
 
 
@@ -1437,7 +1435,6 @@ def edit_facility(facility_id):
                                 MAX_CAPACITY = :capacity,
                                 OPERATIONAL_HOURS = :hours,
                                 BOOKING_FEE = :fee,
-                                MAINTENANCE_SCHEDULE = :schedule,
                                 OPERATIONAL_STATUS = :status
                             WHERE FACILITY_ID = :facility_id
                         """, {
@@ -1446,7 +1443,6 @@ def edit_facility(facility_id):
                             "capacity": int(values["max_capacity"]),
                             "hours": values["operational_hours"] or None,
                             "fee": Decimal(values["booking_fee"]),
-                            "schedule": values["maintenance_schedule"] or None,
                             "status": values["status"],
                             "facility_id": facility_id,
                         })
