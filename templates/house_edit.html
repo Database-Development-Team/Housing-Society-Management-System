@@ -41,7 +41,7 @@
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="block_name" class="form-control" name="block_name" maxlength="50" value="{{ values.block_name }}" placeholder=" " required>
+                            <input type="text" id="block_name" oninput="this.value = this.value.replace(/[^A-Za-z ]/g, '')" title="Letters and spaces only (no numbers or special characters)" class="form-control" name="block_name" maxlength="50" value="{{ values.block_name }}" placeholder=" " required>
                             <label for="block_name">Block Name *</label>
                         </div>
                         <div class="field-error"></div>

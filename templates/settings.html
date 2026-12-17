@@ -24,14 +24,24 @@
             </div>
             <div class="form-section-body">
                 <div class="field-group">
-                    <label class="form-label" for="fee_per_marla">Fee per marla (PKR) *</label>
-                    <div class="input-group-addon">
-                        <input type="number" id="fee_per_marla" name="fee_per_marla" class="form-control tnum" value="{{ fee_per_marla }}" min="0.01" max="100000" step="0.01" required>
-                        <span class="input-addon-text">PKR / marla / mo</span>
-                    </div>
-                    <div class="field-hint">Current rate: <strong class="tnum">{{ fee_per_marla }} PKR</strong> per marla per month.</div>
-                    <div class="field-error"></div>
-                </div>
+          <label class="form-label" for="house_fee_per_marla">House Fee per marla (PKR) *</label>
+          <div class="input-group-addon">
+            <input type="number" id="house_fee_per_marla" name="house_fee_per_marla" class="form-control tnum" value="{{ fees.house }}" min="0.01" max="100000" step="0.01" required>
+            <span class="input-addon-text">PKR / marla / mo</span>
+          </div>
+          <div class="field-hint">Current house rate: <strong class="tnum">{{ fees.house }}</strong> PKR per marla per month.</div>
+          <div class="field-error"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="form-label" for="plot_fee_per_marla">Plot Fee per marla (PKR) *</label>
+          <div class="input-group-addon">
+            <input type="number" id="plot_fee_per_marla" name="plot_fee_per_marla" class="form-control tnum" value="{{ fees.plot }}" min="0.01" max="100000" step="0.01" required>
+            <span class="input-addon-text">PKR / marla / mo</span>
+          </div>
+          <div class="field-hint">Current plot rate: <strong class="tnum">{{ fees.plot }}</strong> PKR per marla per month.</div>
+          <div class="field-error"></div>
+        </div>
             </div>
         </div>
 

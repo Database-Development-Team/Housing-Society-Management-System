@@ -10,6 +10,10 @@
     <div class="alert alert-info">
         {{ icon("info") }}
         <div>Checks run in order: 1) no overlapping booking for the facility, 2) facility is active, 3) booking time is within operational hours.</div>
+        <p id="live-fee-line" style="margin-top: 0.75rem; font-size: var(--text-sm); color: var(--text-secondary); display: none;">
+  Total Bill: <strong id="live-fee-amount" class="tnum" style="color: var(--text-primary);">0 PKR</strong>
+  (<span id="live-fee-hours" class="tnum">0</span> hr)
+</p>
     </div>
 
     {% if error %}
@@ -106,7 +110,7 @@
                     <div class="field-group">
                         <div class="field-float">
                             <select id="booking_status" name="booking_status" class="form-select" required>
-                                {% for s in ["PENDING", "APPROVED", "CANCELLED", "COMPLETED"] %}
+                                {% for s in ["PENDING", "APPROVED", "CANCELLED"] %}
                                 <option value="{{ s }}" {% if values.booking_status == s %}selected{% endif %}>{{ s }}</option>
                                 {% endfor %}
                             </select>
@@ -120,6 +124,73 @@
         {{ form_actions("Save Booking", url_for('bookings_page'), not facilities or not houses) }}
     </form>
 </div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const startInput = document.getElementById("event_start");
+    const endInput = document.getElementById("event_end");
+
+    if (startInput && endInput) {
+      startInput.addEventListener("change", function () {
+        if (!this.value) return;
+        const [startDate, startTime] = this.value.split("T");
+
+        // Lock Event End to the exact same date as Event Start (no earlier or later dates)
+        endInput.min = this.value;
+        endInput.max = `${startDate}T23:59`;
+
+        // Keep any time already chosen in Event End, otherwise pre-fill startTime
+        const existingEndTime = endInput.value.includes("T")
+          ? endInput.value.split("T")[1]
+          : startTime;
+
+        endInput.value = `${startDate}T${existingEndTime}`;
+        endInput.dispatchEvent(new Event("change"));
+      });
+    }
+  });
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const facilitySelect = document.getElementById("facility_id");
+  const startInput = document.getElementById("event_start");
+  const endInput = document.getElementById("event_end");
+  const feeLine = document.getElementById("live-fee-line");
+  const feeAmount = document.getElementById("live-fee-amount");
+  const feeHours = document.getElementById("live-fee-hours");
+
+  function updateTotalBill() {
+    const selectedText = facilitySelect.options[facilitySelect.selectedIndex]?.text || "";
+    const rateMatch = selectedText.match(/-\s*([\d.]+)\s*PKR\/hour/i);
+
+    if (!rateMatch || !startInput.value || !endInput.value) {
+      feeLine.style.display = "none";
+      return;
+    }
+
+    const hourlyRate = parseFloat(rateMatch[1]);
+    const diffMs = new Date(endInput.value) - new Date(startInput.value);
+
+    if (isNaN(diffMs) || diffMs <= 0) {
+      feeLine.style.display = "none";
+      return;
+    }
+
+    const billedHours = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60)));
+    const totalBill = billedHours * hourlyRate;
+
+    feeHours.textContent = billedHours;
+    feeAmount.textContent = `${totalBill.toLocaleString()} PKR`;
+    feeLine.style.display = "block";
+  }
+
+  facilitySelect.addEventListener("change", updateTotalBill);
+  startInput.addEventListener("change", updateTotalBill);
+  endInput.addEventListener("change", updateTotalBill);
+  updateTotalBill();
+});
+</script>
 {% endblock %}
 
 {% block scripts %}

@@ -33,11 +33,16 @@
                     <div class="field-group">
                         <div class="field-float">
                             <select id="house_id" name="house_id" class="form-select" required>
-                                <option value="">-- Select House --</option>
-                                {% for house in houses %}
-                                <option value="{{ house.id }}" {% if values.house_id == house.id|string %}selected{% endif %}>{{ house.label }}</option>
-                                {% endfor %}
-                            </select>
+            <option value="">-- Select House --</option>
+            {% for house in houses %}
+              <option value="{{ house.id }}"
+                      data-size="{{ house.size }}"
+                      data-status="{{ house.status }}"
+                      {% if values.house_id == house.id|string %}selected{% endif %}>
+                {{ house.label }}
+              </option>
+            {% endfor %}
+          </select>
                             <label for="house_id">House *</label>
                         </div>
                         <div class="field-error"></div>
@@ -60,6 +65,7 @@
                         <div class="field-float">
                             <input type="month" id="billing_month" name="billing_month" class="form-control tnum" value="{{ values.billing_month }}" required>
                             <label for="billing_month">Billing Month *</label>
+                            <div class="field-hint">Calculated as house size &times; {{ fees.house }} PKR (House) or {{ fees.plot }} PKR (Plot) per marla upon saving.</div>
                         </div>
                         <div class="field-error"></div>
                     </div>
@@ -73,12 +79,12 @@
                     </div>
 
                     <div class="field-group form-col-full">
-                        <div class="field-float">
-                            <input type="text" id="total_amount" name="total_amount" class="form-control tnum" value="{{ values.total_amount }}" placeholder=" " readonly>
-                            <label for="total_amount">Total Amount (PKR) — Auto-Calculated</label>
-                        </div>
-                        <div class="field-hint">Calculated as house size &times; {{ fee_per_marla }} PKR per marla upon saving.</div>
-                    </div>
+            <div class="field-float">
+              <input type="text" id="total_amount" name="total_amount" class="form-control tnum" value="{{ values.total_amount }}" placeholder=" " readonly>
+              <label for="total_amount">Total Amount (PKR) — Auto-Calculated</label>
+            </div>
+            <div class="field-hint" id="total_amount_hint">Updates automatically when you select a house or late payment date.</div>
+          </div>
                 </div>
             </div>
         </div>
@@ -127,6 +133,86 @@
         {{ form_actions("Save Bill", url_for('bills_page'), not houses or not employees) }}
     </form>
 </div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const houseSelect = document.getElementById("house_id");
+    const monthInput = document.getElementById("billing_month");
+    const dueInput = document.getElementById("due_date");
+    const statusSelect = document.getElementById("payment_status");
+    const payDateInput = document.getElementById("payment_date");
+    const totalInput = document.getElementById("total_amount");
+
+    const HOUSE_RATE = parseFloat("{{ fees.house }}") || 0;
+    const PLOT_RATE = parseFloat("{{ fees.plot }}") || 0;
+    const FINE_PER_DAY = 50;
+
+    function calculateLiveTotal() {
+      if (!houseSelect || !totalInput) return;
+      const opt = houseSelect.options[houseSelect.selectedIndex];
+      const size = parseFloat(opt?.dataset.size || "0");
+      const propStatus = (opt?.dataset.status || "HOUSE").toUpperCase();
+
+      if (!opt || !opt.value || size <= 0) {
+        totalInput.value = "";
+        return;
+      }
+
+      const rate = propStatus === "PLOT" ? PLOT_RATE : HOUSE_RATE;
+      let total = size * rate;
+      let lateDays = 0;
+
+      if (
+        statusSelect &&
+        statusSelect.value === "PAID" &&
+        payDateInput &&
+        payDateInput.value &&
+        dueInput &&
+        dueInput.value
+      ) {
+        const due = new Date(dueInput.value + "T00:00:00");
+        const paid = new Date(payDateInput.value + "T00:00:00");
+        const diff = Math.floor((paid - due) / (1000 * 60 * 60 * 24));
+        if (diff > 0) {
+          lateDays = diff;
+          total += lateDays * FINE_PER_DAY;
+        }
+      }
+
+      totalInput.value =
+        lateDays > 0
+          ? `${total.toFixed(2)} PKR (includes ${lateDays * FINE_PER_DAY} PKR fine for ${lateDays} late day(s))`
+          : `${total.toFixed(2)} PKR`;
+    }
+
+    function updateMaxPaymentDate() {
+      if (!dueInput || !payDateInput || !dueInput.value) return;
+      const maxDate = new Date(dueInput.value + "T00:00:00");
+      maxDate.setDate(maxDate.getDate() + 60);
+      const yyyy = maxDate.getFullYear();
+      const mm = String(maxDate.getMonth() + 1).padStart(2, "0");
+      const dd = String(maxDate.getDate()).padStart(2, "0");
+      payDateInput.max = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function syncDueDate() {
+      if (monthInput && dueInput && monthInput.value) {
+        dueInput.value = `${monthInput.value}-15`;
+      }
+      updateMaxPaymentDate();
+      calculateLiveTotal();
+    }
+
+    if (monthInput) {
+      syncDueDate();
+      monthInput.addEventListener("change", syncDueDate);
+      monthInput.addEventListener("input", syncDueDate);
+    }
+    if (houseSelect) houseSelect.addEventListener("change", calculateLiveTotal);
+    if (statusSelect) statusSelect.addEventListener("change", calculateLiveTotal);
+    if (payDateInput) payDateInput.addEventListener("change", calculateLiveTotal);
+  });
+</script>
 {% endblock %}
 
 {% block scripts %}

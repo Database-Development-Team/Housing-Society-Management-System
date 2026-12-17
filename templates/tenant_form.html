@@ -25,7 +25,7 @@
                 <div class="form-grid">
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="full_name" name="full_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.full_name }}" placeholder=" " required>
+                            <input type="text" id="full_name" name="full_name" data-name="1" pattern="[A-Za-z .'-]+" oninput="this.value = this.value.replace(/[^A-Za-z ]/g, '')" title="Letters and spaces only (no numbers or special characters)" class="form-control" maxlength="100" value="{{ values.full_name }}" placeholder=" " required>
                             <label for="full_name">Full Name *</label>
                         </div>
                         <div class="field-error"></div>
@@ -33,7 +33,7 @@
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" placeholder=" " maxlength="15" value="{{ values.cnic_number }}" required>
+                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" inputmode="numeric" maxlength="15" pattern="[0-9]{5}-[0-9]{7}-[0-9]" title="Format: 13 digits (00000-0000000-0)" oninput="let d = this.value.replace(/[^0-9]/g, '').slice(0, 13); this.value = d.length > 12 ? d.slice(0, 5) + '-' + d.slice(5, 12) + '-' + d.slice(12) : d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;" value="{{ values.cnic_number }}" placeholder=" " required>
                             <label for="cnic_number">CNIC Number * (e.g. 12345-1234567-1)</label>
                         </div>
                         <div class="field-error"></div>

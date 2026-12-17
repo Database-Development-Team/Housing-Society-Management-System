@@ -25,7 +25,7 @@
                 <div class="form-grid">
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="facility_name" name="facility_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.facility_name }}" placeholder=" " required>
+                            <input type="text" id="facility_name" name="facility_name" data-name="1" pattern="[A-Za-z ]+" oninput="this.value = this.value.replace(/[^A-Za-z ]/g, '')" title="Letters and spaces only (no numbers or special characters)" class="form-control" maxlength="50" placeholder=" " value="{{ values.category }}" required>
                             <label for="facility_name">Facility Name *</label>
                         </div>
                         <div class="field-error"></div>
@@ -33,7 +33,7 @@
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="location_block" name="location_block" class="form-control" maxlength="50" value="{{ values.location_block }}" placeholder=" " required>
+                            <input type="text" id="location_block" name="location_block" pattern="[A-Za-z ]+" oninput="this.value = this.value.replace(/[^A-Za-z ]/g, '')" title="Letters and spaces only (no numbers or special characters)" class="form-control" maxlength="50" placeholder=" " value="{{ values.category }}" required>
                             <label for="location_block">Location Block *</label>
                         </div>
                         <div class="field-error"></div>
@@ -49,7 +49,7 @@
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="number" id="booking_fee" name="booking_fee" class="form-control tnum" min="0" max="99999999.99" step="0.01" value="{{ values.booking_fee }}" placeholder=" " required>
+                            <input type="number" id="booking_fee" name="booking_fee" class="form-control tnum" min="0" max="99999999" step="1" value="{{ values.booking_fee }}" placeholder=" " required>
                             <label for="booking_fee">Booking Fee per Hour (PKR) *</label>
                         </div>
                         <div class="field-error"></div>

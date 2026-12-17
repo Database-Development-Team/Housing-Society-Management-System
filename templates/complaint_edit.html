@@ -54,7 +54,7 @@
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="date" id="date_reported" name="date_reported" class="form-control tnum" value="{{ values.date_reported }}" required>
+                            <input type="date" id="date_reported" name="date_reported" class="form-control tnum" value="{{ values.date_reported }}" readonly required>
                             <label for="date_reported">Date Reported *</label>
                         </div>
                         <div class="field-error"></div>
@@ -162,4 +162,20 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/forms.js') }}" defer></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const empSelect = document.getElementById("employee_id");
+    const statusSelect = document.getElementById("status");
+
+    if (empSelect && statusSelect) {
+      empSelect.addEventListener("change", function () {
+        if (this.value && statusSelect.value === "OPEN") {
+          statusSelect.value = "IN_PROGRESS";
+          statusSelect.dispatchEvent(new Event("change"));
+        }
+      });
+    }
+  });
+</script>
 {% endblock %}

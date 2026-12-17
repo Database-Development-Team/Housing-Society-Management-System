@@ -32,7 +32,7 @@
                 <div class="form-grid">
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="visitor_name" name="visitor_name" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="100" value="{{ values.visitor_name }}" placeholder=" " required>
+                            <input type="text" id="visitor_name" name="visitor_name" data-name="1" pattern="[A-Za-z .'-]+" oninput="this.value = this.value.replace(/[^A-Za-z ]/g, '')" title="Letters and spaces only (no numbers or special characters)" class="form-control" maxlength="100" value="{{ values.visitor_name }}" placeholder=" " required>
                             <label for="visitor_name">Visitor Name *</label>
                         </div>
                         <div class="field-error"></div>
@@ -40,7 +40,7 @@
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" maxlength="15" value="{{ values.cnic_number }}" placeholder=" ">
+                            <input type="text" id="cnic_number" name="cnic_number" class="form-control tnum" inputmode="numeric" maxlength="15" pattern="[0-9]{5}-[0-9]{7}-[0-9]" title="Format: 13 digits (00000-0000000-0)" oninput="let d = this.value.replace(/[^0-9]/g, '').slice(0, 13); this.value = d.length > 12 ? d.slice(0, 5) + '-' + d.slice(5, 12) + '-' + d.slice(12) : d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;" value="{{ values.cnic_number }}" placeholder=" " required>
                             <label for="cnic_number">CNIC Number (e.g. 12345-1234567-1)</label>
                         </div>
                         <div class="field-error"></div>
@@ -48,7 +48,10 @@
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="vehicle_registration" name="vehicle_registration" class="form-control" maxlength="20" value="{{ values.vehicle_registration }}" placeholder=" ">
+                            <input type="text" id="license_plate_no" name="license_plate_no" class="form-control" maxlength="8" pattern="[A-Z]{3}-[0-9]{1,4}" title="Format: 3 letters, hyphen, and 1 to 4 digits (e.g. LED-1234)" oninput= "let v = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                            let letters = v.slice(0, 3).replace(/[^A-Z]/g, '');
+                            let digits = v.slice(letters.length).replace(/[^0-9]/g, '').slice(0, 4);
+                            this.value = letters.length === 3 && digits.length > 0 ? letters + '-' + digits : letters;"value="{{ values.license_plate_no }}" placeholder=" " required>
                             <label for="vehicle_registration">Vehicle Registration</label>
                         </div>
                         <div class="field-error"></div>
@@ -97,7 +100,7 @@
 
                     <div class="field-group form-col-full">
                         <div class="field-float">
-                            <input type="text" id="purpose_of_visit" name="purpose_of_visit" class="form-control" maxlength="150" value="{{ values.purpose_of_visit }}" placeholder=" " required>
+                            <input type="text" id="purpose_of_visit" name="purpose_of_visit" oninput="this.value = this.value.replace(/[^A-Za-z ,\()-:;]/g, '')" title="Letters and spaces only (no numbers or special characters)" class="form-control" maxlength="150" value="{{ values.purpose_of_visit }}" placeholder=" " required>
                             <label for="purpose_of_visit">Purpose of Visit *</label>
                         </div>
                         <div class="field-error"></div>

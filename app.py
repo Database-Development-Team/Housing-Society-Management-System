@@ -22,46 +22,56 @@ load_dotenv()
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["FLASK_SECRET_KEY"]
 
-# Default society maintenance fee (PKR per marla per month).
-# The live rate is stored in SOCIETY_SETTING (FEE_PER_MARLA)
-# and changed by an ADMIN on the Settings page. This value
-# is only the fallback for a database that has no setting yet.
-DEFAULT_FEE_PER_MARLA = Decimal("500")
+DEFAULT_HOUSE_FEE_PER_MARLA = Decimal("500")
+DEFAULT_PLOT_FEE_PER_MARLA = Decimal("300")
 
 
-def get_fee_per_marla():
-    """Current society fee per marla, from SOCIETY_SETTING."""
+def get_fees_per_marla():
+    """Current house and plot fees per marla, from SOCIETY_SETTING."""
+    fees = {
+        "house": DEFAULT_HOUSE_FEE_PER_MARLA,
+        "plot": DEFAULT_PLOT_FEE_PER_MARLA,
+    }
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
-                    "SELECT SETTING_VALUE FROM SOCIETY_SETTING "
-                    "WHERE SETTING_KEY = 'FEE_PER_MARLA'")
-                row = cursor.fetchone()
-        if row is None:
-            return DEFAULT_FEE_PER_MARLA
-        fee = Decimal(str(row[0]))
-        return fee if fee > 0 else DEFAULT_FEE_PER_MARLA
+                    "SELECT SETTING_KEY, SETTING_VALUE FROM SOCIETY_SETTING "
+                    "WHERE SETTING_KEY IN ('HOUSE_FEE_PER_MARLA', 'PLOT_FEE_PER_MARLA')"
+                )
+                for key, val in cursor.fetchall():
+                    parsed = Decimal(str(val))
+                    if parsed > 0:
+                        if key == "HOUSE_FEE_PER_MARLA":
+                            fees["house"] = parsed
+                        elif key == "PLOT_FEE_PER_MARLA":
+                            fees["plot"] = parsed
     except Exception:
-        # Table missing on an old database, bad value, DB down:
-        # keep billing working at the default instead of crashing.
-        return DEFAULT_FEE_PER_MARLA
+        pass
+    return fees
 
 
-def set_fee_per_marla(fee, username):
+def set_fees_per_marla(house_fee, plot_fee, username):
+    items = [
+        ("HOUSE_FEE_PER_MARLA", str(house_fee)),
+        ("PLOT_FEE_PER_MARLA", str(plot_fee)),
+    ]
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            cursor.execute(
-                "UPDATE SOCIETY_SETTING SET SETTING_VALUE = :v, "
-                "UPDATED_AT = SYSDATE, UPDATED_BY = :u "
-                "WHERE SETTING_KEY = 'FEE_PER_MARLA'",
-                {"v": str(fee), "u": username})
-            if cursor.rowcount == 0:
+            for key, val in items:
                 cursor.execute(
-                    "INSERT INTO SOCIETY_SETTING "
-                    "(SETTING_KEY, SETTING_VALUE, UPDATED_AT, UPDATED_BY) "
-                    "VALUES ('FEE_PER_MARLA', :v, SYSDATE, :u)",
-                    {"v": str(fee), "u": username})
+                    "UPDATE SOCIETY_SETTING SET SETTING_VALUE = :v, "
+                    "UPDATED_AT = SYSDATE, UPDATED_BY = :u "
+                    "WHERE SETTING_KEY = :k",
+                    {"v": val, "u": username, "k": key},
+                )
+                if cursor.rowcount == 0:
+                    cursor.execute(
+                        "INSERT INTO SOCIETY_SETTING "
+                        "(SETTING_KEY, SETTING_VALUE, UPDATED_AT, UPDATED_BY) "
+                        "VALUES (:k, :v, SYSDATE, :u)",
+                        {"k": key, "v": val, "u": username},
+                    )
         connection.commit()
 
 
@@ -414,32 +424,47 @@ def login_page():
 def settings_page():
     _ensure_csrf("settings_csrf_token")
     error = None
-    fee = get_fee_per_marla()
+    fees = get_fees_per_marla()
     if request.method == "POST":
         _check_csrf("settings_csrf_token")
-        raw = request.form.get("fee_per_marla", "").strip()
+        raw_house = request.form.get("house_fee_per_marla", "").strip()
+        raw_plot = request.form.get("plot_fee_per_marla", "").strip()
         try:
-            new_fee = Decimal(raw)
-            if new_fee <= 0 or new_fee > 100000:
+            new_house = Decimal(raw_house)
+            new_plot = Decimal(raw_plot)
+            if (
+                new_house <= 0 or new_house > 100000
+                or new_plot <= 0 or new_plot > 100000
+            ):
                 raise ValueError
-            new_fee = new_fee.quantize(Decimal("0.01"))
+            new_house = new_house.quantize(Decimal("0.01"))
+            new_plot = new_plot.quantize(Decimal("0.01"))
         except (InvalidOperation, ValueError):
-            error = "Enter a fee per marla between 0.01 and 100000 PKR."
-            new_fee = None
-        if new_fee is not None:
+            error = "Enter fees per marla between 0.01 and 100000 PKR."
+            new_house = None
+            new_plot = None
+
+        if new_house is not None:
             try:
-                set_fee_per_marla(new_fee, session.get("username", ""))
+                set_fees_per_marla(new_house, new_plot, session.get("username", ""))
             except oracledb.DatabaseError:
                 app.logger.exception("Fee update failed")
-                error = "Database error. The fee was not changed."
+                error = "Database error. The fees were not changed."
             else:
-                flash("Society fee updated to %s PKR per marla. "
-                      "New bills will use this rate; existing bills "
-                      "are not changed." % new_fee, "success")
+                flash(
+                    "Society fees updated: House %s PKR, Plot %s PKR per marla. "
+                    "New bills will use these rates; existing bills are not changed."
+                    % (new_house, new_plot),
+                    "success",
+                )
                 return redirect(url_for("settings_page"))
-    return render_template("settings.html", fee_per_marla=fee,
-                           error=error,
-                           csrf_token=session["settings_csrf_token"])
+
+    return render_template(
+        "settings.html",
+        fees=fees,
+        error=error,
+        csrf_token=session["settings_csrf_token"],
+    )
 
 
 @app.route("/logout")
@@ -533,16 +558,20 @@ def _fetch_houses_for_form():
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
-                SELECT HOUSE_ID, HOUSE_NO,
-                       STREET_NUMBER, BLOCK_NAME
+                SELECT HOUSE_ID, HOUSE_NO, STREET_NUMBER, BLOCK_NAME,
+                       SIZE_IN_MARLA, CONSTRUCTION_STATUS
                 FROM HOUSE
                 ORDER BY BLOCK_NAME, STREET_NUMBER, HOUSE_NO
             """)
-            return [{
-                "id": row[0],
-                "label": "House %s, Street %s, %s" % (
-                    row[1], row[2], row[3]),
-            } for row in cursor.fetchall()]
+            return [
+                {
+                    "id": row[0],
+                    "label": f"House {row[1]}, Street {row[2]}, {row[3]}",
+                    "size": float(row[4] or 0),
+                    "status": (row[5] or "HOUSE").upper(),
+                }
+                for row in cursor.fetchall()
+            ]
 
 # =========================================
 # VEHICLE MANAGEMENT - UPDATE
@@ -1749,7 +1778,7 @@ def bills_page():
     return render_template("bills.html", bills=fetch_bills(),
                            employees=_fetch_employees_for_form(),
                            current_month=date.today().strftime("%Y-%m"),
-                           fee_per_marla=get_fee_per_marla(),
+                           fees=get_fees_per_marla(),
                            csrf_token=session["bill_csrf_token"])
 
 
@@ -1773,23 +1802,38 @@ def _bill_values():
     return {f: request.form.get(f, "").strip() for f in fields}
 
 
-def _house_size_marla(house_id):
+def _house_size_and_status(house_id):
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            cursor.execute("SELECT SIZE_IN_MARLA FROM HOUSE WHERE HOUSE_ID = :house_id",
-                           {"house_id": int(house_id)})
+            cursor.execute(
+                "SELECT SIZE_IN_MARLA, CONSTRUCTION_STATUS FROM HOUSE WHERE HOUSE_ID = :house_id",
+                {"house_id": int(house_id)},
+            )
             row = cursor.fetchone()
     if row is None:
-        return None
-    return Decimal(str(row[0]))
+        return None, None
+    return Decimal(str(row[0])), (row[1] or "HOUSE")
 
 
 def _calculate_bill_amount(house_id):
-    size = _house_size_marla(house_id)
+    size, status = _house_size_and_status(house_id)
     if size is None:
         return None
-    return (size * get_fee_per_marla()).quantize(Decimal("0.01"))
+    fees = get_fees_per_marla()
+    rate = fees["plot"] if status == "PLOT" else fees["house"]
+    return (size * rate).quantize(Decimal("0.01"))
 
+LATE_FINE_PER_DAY = Decimal("50.00")
+
+def _apply_late_fine(base_amount, due_date_obj, payment_status, payment_date_str):
+    """Add 50 PKR/day fine if status is PAID and payment_date is after due_date."""
+    if payment_status == "PAID" and payment_date_str:
+        pay_date = _parse_date(payment_date_str)
+        if pay_date > due_date_obj:
+            late_days = (pay_date - due_date_obj).days
+            fine = (Decimal(late_days) * LATE_FINE_PER_DAY).quantize(Decimal("0.01"))
+            return (base_amount + fine).quantize(Decimal("0.01")), late_days, fine
+    return base_amount, 0, Decimal("0.00")
 
 def _bill_due_date(billing_month):
     # Due on the 15th of the billing month.
@@ -1857,45 +1901,58 @@ def register_bill():
                         cursor.execute("""
                             SELECT COUNT(*) FROM MAINTENANCE_BILL
                             WHERE HOUSE_ID = :house_id
-                              AND BILLING_MONTH = TO_DATE(:month, 'YYYY-MM-DD')
+                            AND BILLING_MONTH = TO_DATE(:month, 'YYYY-MM-DD')
                         """, {"house_id": int(values["house_id"]),
-                              "month": billing_month.isoformat()})
+                            "month": billing_month.isoformat()})
                         if cursor.fetchone()[0]:
                             error = ("A bill already exists for this "
-                                     "house and billing month.")
+                                    "house and billing month.")
                         amount = _calculate_bill_amount(values["house_id"]) if error is None else None
                         if error is None and amount is None:
                             error = "The selected house no longer exists."
+                        late_days = 0
+                        fine = Decimal("0.00")
                         if error is None:
                             due_date = _bill_due_date(billing_month)
+                            amount, late_days, fine = _apply_late_fine(
+                                amount,
+                                due_date,
+                                values["payment_status"],
+                                values["payment_date"],
+                            )
                             cursor.execute("""
-                                INSERT INTO MAINTENANCE_BILL (
-                                    BILL_ID, BILLING_MONTH, TOTAL_AMOUNT,
-                                    DUE_DATE, PAYMENT_STATUS, PAYMENT_DATE,
-                                    PAYMENT_METHOD, HOUSE_ID, EMPLOYEE_ID
-                                ) VALUES (
-                                    SEQ_MAINTENANCE_BILL_ID.NEXTVAL,
-                                    TO_DATE(:month, 'YYYY-MM-DD'),
-                                    :amount, TO_DATE(:due, 'YYYY-MM-DD'),
-                                    :status,
-                                    TO_DATE(:pay_date, 'YYYY-MM-DD'),
-                                    :method, :house_id, :employee_id
-                                )
-                            """, {
-                                "month": billing_month.isoformat(),
-                                "amount": amount,
-                                "due": due_date.isoformat(),
-                                "status": values["payment_status"],
-                                "pay_date": values["payment_date"] or None,
-                                "method": values["payment_method"] or None,
-                                "house_id": int(values["house_id"]),
-                                "employee_id": int(values["employee_id"]),
-                            })
-                        connection.commit()
+                                        INSERT INTO MAINTENANCE_BILL (
+                                            BILL_ID, BILLING_MONTH, TOTAL_AMOUNT,
+                                            DUE_DATE, PAYMENT_STATUS, PAYMENT_DATE,
+                                            PAYMENT_METHOD, HOUSE_ID, EMPLOYEE_ID
+                                        ) VALUES (
+                                            SEQ_MAINTENANCE_BILL_ID.NEXTVAL,
+                                            TO_DATE(:month, 'YYYY-MM-DD'),
+                                            :amount, TO_DATE(:due, 'YYYY-MM-DD'),
+                                            :status,
+                                            TO_DATE(:pay_date, 'YYYY-MM-DD'),
+                                            :method, :house_id, :employee_id
+                                        )
+                                    """, {
+                                        "month": billing_month.isoformat(),
+                                        "amount": amount,
+                                        "due": due_date.isoformat(),
+                                        "status": values["payment_status"],
+                                        "pay_date": values["payment_date"] or None,
+                                        "method": values["payment_method"] or None,
+                                        "house_id": int(values["house_id"]),
+                                        "employee_id": int(values["employee_id"]),
+                                    })
+                            connection.commit()
                 if error is None:
-                    flash("Maintenance bill created successfully! Amount: %s PKR "
-                          "(house size x %s PKR per marla)."
-                          % (amount, get_fee_per_marla()), "success")
+                    if late_days > 0:
+                        flash(
+                 "Maintenance bill created! Includes %s PKR late fine (%s day(s) late). Total: %s PKR."
+                 % (fine, late_days, amount),
+                 "success",
+             )
+                    else:
+                        flash("Maintenance bill created successfully! Amount: %s PKR." % amount, "success")
                     return redirect(url_for("bills_page"))
             except oracledb.IntegrityError as exc:
                 code = getattr(exc.args[0], "code", None)
@@ -1912,7 +1969,7 @@ def register_bill():
                 error = "Database error. Bill was not created."
     return render_template(
         "bill_form.html", houses=houses, employees=employees,
-        values=values, error=error, fee_per_marla=get_fee_per_marla(),
+        values=values, error=error, fees=get_fees_per_marla(),
         csrf_token=session["bill_csrf_token"],
     )
 
@@ -1923,6 +1980,7 @@ def generate_bills():
     _check_csrf("bill_csrf_token")
     month_text = request.form.get("billing_month", "").strip()
     employee_id = request.form.get("employee_id", "").strip()
+    print(">>> GENERATE FORM:", repr(month_text), repr(employee_id))
     try:
         if not re.fullmatch(r"[0-9]{4}-[0-9]{2}", month_text):
             raise ValueError
@@ -1938,20 +1996,25 @@ def generate_bills():
     skipped = 0
     try:
         with get_connection() as connection:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT HOUSE_ID, SIZE_IN_MARLA FROM HOUSE ORDER BY HOUSE_ID")
-                houses = cursor.fetchall()
-                for house_id, size in houses:
-                    cursor.execute("""
-                        SELECT COUNT(*) FROM MAINTENANCE_BILL
-                        WHERE HOUSE_ID = :house_id
-                          AND BILLING_MONTH = TO_DATE(:month, 'YYYY-MM-DD')
-                    """, {"house_id": house_id, "month": billing_month.isoformat()})
-                    if cursor.fetchone()[0]:
+         with connection.cursor() as cursor:
+             fees = get_fees_per_marla()
+             cursor.execute(
+                 "SELECT HOUSE_ID, SIZE_IN_MARLA, CONSTRUCTION_STATUS FROM HOUSE ORDER BY HOUSE_ID"
+             )
+             houses = cursor.fetchall()
+             print(">>> HOUSES FETCHED:", len(houses))
+             for house_id, size, status in houses:
+                 cursor.execute("""
+                     SELECT COUNT(*) FROM MAINTENANCE_BILL
+                     WHERE HOUSE_ID = :house_id
+                       AND BILLING_MONTH = TO_DATE(:month, 'YYYY-MM-DD')
+                 """, {"house_id": house_id, "month": billing_month.isoformat()})
+                 if cursor.fetchone()[0]:
                         skipped += 1
                         continue
-                    amount = (Decimal(str(size)) * get_fee_per_marla()).quantize(Decimal("0.01"))
-                    cursor.execute("""
+                 rate = fees["plot"] if status == "PLOT" else fees["house"]
+                 amount = (Decimal(str(size)) * rate).quantize(Decimal("0.01"))
+                 cursor.execute("""
                         INSERT INTO MAINTENANCE_BILL (
                             BILL_ID, BILLING_MONTH, TOTAL_AMOUNT,
                             DUE_DATE, PAYMENT_STATUS, HOUSE_ID, EMPLOYEE_ID
@@ -1964,8 +2027,8 @@ def generate_bills():
                     """, {"month": billing_month.isoformat(), "amount": amount,
                           "due": due_date.isoformat(), "house_id": house_id,
                           "employee_id": int(employee_id)})
-                    generated += 1
-            connection.commit()
+                 generated += 1
+                 connection.commit()
         flash("Generated %d bill(s) for %s, %d house(s) already had a bill."
               % (generated, month_text, skipped), "success")
     except oracledb.DatabaseError:
@@ -2031,8 +2094,16 @@ def edit_bill(bill_id):
                         amount = _calculate_bill_amount(values["house_id"]) if error is None else None
                         if error is None and amount is None:
                             error = "The selected house no longer exists."
+                            late_days = 0
+                            fine = Decimal("0.00")
                         if error is None:
                             due_date = _bill_due_date(billing_month)
+                            amount, late_days, fine = _apply_late_fine(
+                            amount,
+                            due_date,
+                            values["payment_status"],
+                            values["payment_date"],
+                            )
                             cursor.execute("""
                                 UPDATE MAINTENANCE_BILL
                                 SET BILLING_MONTH = TO_DATE(:month, 'YYYY-MM-DD'),
@@ -2057,9 +2128,16 @@ def edit_bill(bill_id):
                             })
                             if cursor.rowcount == 0:
                                 abort(404)
-                            connection.commit()
-                if error is None:
-                    flash("Maintenance bill updated successfully!", "success")
+                        connection.commit()
+                    if error is None:
+                        if late_days > 0:
+                            flash(
+                                "Maintenance bill updated! Includes %s PKR late fine (%s day(s) late). Total: %s PKR."
+                                % (fine, late_days, amount),
+                                "success",
+                        )
+                    else:
+                        flash("Maintenance bill updated successfully!", "success")
                     return redirect(url_for("bills_page"))
             except oracledb.IntegrityError as exc:
                 code = getattr(exc.args[0], "code", None)
@@ -2077,7 +2155,7 @@ def edit_bill(bill_id):
     return render_template(
         "bill_edit.html", bill_id=bill_id, houses=houses,
         employees=employees, values=values, error=error,
-        fee_per_marla=get_fee_per_marla(),
+        fees=get_fees_per_marla(),
         csrf_token=session["bill_csrf_token"],
     )
 
@@ -2175,7 +2253,7 @@ def _complaint_values():
     return {f: request.form.get(f, "").strip() for f in fields}
 
 
-def _validate_complaint(values, houses):
+def _validate_complaint(values, houses, assigned_dates=None):
     if not _is_valid_name(values["category"], 50):
         return "Category may contain letters, spaces, hyphens and apostrophes only (maximum 50 characters)."
     if not values["description"] or len(values["description"]) > 500:
@@ -2187,7 +2265,7 @@ def _validate_complaint(values, houses):
     if values["status"] in {"RESOLVED", "CLOSED"}:
         if not values["date_resolved"]:
             return ("A resolved date is required when the status "
-                    "is RESOLVED or CLOSED.")
+                    "is CLOSED.")
     else:
         if values["date_resolved"]:
             return ("Clear the resolved date while the complaint "
@@ -2203,6 +2281,10 @@ def _validate_complaint(values, houses):
             return "Enter a valid resolved date in YYYY-MM-DD format."
         if resolved < reported:
             return "Resolved date cannot be before the reported date."
+        if assigned_dates:
+            latest_assigned = max(assigned_dates)
+        if resolved < latest_assigned:
+                return f"Resolved date cannot be before the employee assignment date ({latest_assigned.isoformat()})."
     if values["house_id"] not in {str(h["id"]) for h in houses}:
         return "Choose a registered house."
     return None
@@ -2329,7 +2411,12 @@ def edit_complaint(complaint_id):
     if request.method == "POST":
         _check_csrf("complaint_csrf_token")
         values = _complaint_values()
-        error = _validate_complaint(values, houses)
+        assigned_dates = [
+            _parse_date(a["assignment_date"])
+            for a in assignments
+            if a.get("assignment_date")
+        ]
+        error = _validate_complaint(values, houses, assigned_dates=assigned_dates)
         if error is None:
             try:
                 with get_connection() as connection:

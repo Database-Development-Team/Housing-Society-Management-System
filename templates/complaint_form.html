@@ -45,7 +45,7 @@
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="text" id="category" name="category" data-name="1" pattern="[A-Za-z .'-]+" title="Letters, spaces, hyphens and apostrophes only" class="form-control" maxlength="50" value="{{ values.category }}" placeholder=" " required>
+                            <input type="text" id="category" name="category" pattern="[A-Za-z ]+" oninput="this.value = this.value.replace(/[^A-Za-z ]/g, '')" title="Letters and spaces only (no numbers or special characters)" class="form-control" maxlength="50" placeholder=" " value="{{ values.category }}" required>
                             <label for="category">Category * (e.g. WATER SUPPLY)</label>
                         </div>
                         <div class="field-error"></div>
@@ -53,7 +53,7 @@
 
                     <div class="field-group form-col-full">
                         <div class="field-float">
-                            <textarea id="description" name="description" class="form-control" maxlength="500" rows="3" placeholder=" " required>{{ values.description }}</textarea>
+                            <textarea id="description" name="description" class="form-control" maxlength="500" rows="3" placeholder=" " oninput="this.value = this.value.replace(/[^A-Za-z0-9 .,()'&quot;-]/g, '')" required>{{ values.description }}</textarea>
                             <label for="description">Issue Description *</label>
                         </div>
                         <div class="field-error"></div>
@@ -61,7 +61,7 @@
 
                     <div class="field-group">
                         <div class="field-float">
-                            <input type="date" id="date_reported" name="date_reported" class="form-control tnum" value="{{ values.date_reported }}" required>
+                            <input type="date" id="date_reported" name="date_reported" class="form-control tnum" value="{{ values.date_reported }}" readonly required>
                             <label for="date_reported">Date Reported *</label>
                         </div>
                         <div class="field-error"></div>
@@ -84,6 +84,13 @@
         {{ form_actions("Save Complaint", url_for('complaints_page'), not houses) }}
     </form>
 </div>
+
+<script>
+  const dr = document.getElementById("date_reported");
+  if (dr && !dr.value) {
+    dr.value = new Date().toISOString().split("T")[0];
+  }
+</script>
 {% endblock %}
 
 {% block scripts %}
